@@ -26,13 +26,24 @@ async function hmacSign(secret: string, payload: string): Promise<string> {
   return btoa(String.fromCharCode(...new Uint8Array(signature)))
 }
 
+function constantTimeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
+  const aBytes = new Uint8Array(a)
+  const bBytes = new Uint8Array(b)
+  let result = aBytes.length ^ bBytes.length
+  const length = Math.max(aBytes.length, bBytes.length)
+  for (let i = 0; i < length; i++) {
+    result |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0)
+  }
+  return result === 0
+}
+
 async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const encoder = new TextEncoder()
   const [aHash, bHash] = await Promise.all([
     crypto.subtle.digest('SHA-256', encoder.encode(a)),
     crypto.subtle.digest('SHA-256', encoder.encode(b)),
   ])
-  return crypto.subtle.timingSafeEqual(aHash, bHash)
+  return constantTimeEqual(aHash, bHash)
 }
 
 export async function createSessionToken(secret: string): Promise<string> {

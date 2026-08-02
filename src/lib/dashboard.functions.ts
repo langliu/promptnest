@@ -98,17 +98,9 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
       ] = await db.batch([
         db.select({ count: count() }).from(prompts),
         db.select({ count: count() }).from(prompt_images),
-        db
-          .select({ copy_count: prompts.copy_count, starred: prompts.starred })
-          .from(prompts),
-        db
-          .select({ count: count() })
-          .from(prompts)
-          .where(gte(prompts.created_at, last7Days)),
-        db
-          .select({ count: count() })
-          .from(prompts)
-          .where(gte(prompts.created_at, last30Days)),
+        db.select({ copy_count: prompts.copy_count, starred: prompts.starred }).from(prompts),
+        db.select({ count: count() }).from(prompts).where(gte(prompts.created_at, last7Days)),
+        db.select({ count: count() }).from(prompts).where(gte(prompts.created_at, last30Days)),
         db
           .select({
             model: prompts.model,
