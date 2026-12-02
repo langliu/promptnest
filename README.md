@@ -66,7 +66,7 @@ Do not pass `--platform` on this first run: select the existing Worker when Void
 
 **Deploy PromptNest with Void** runs automatically on pushes to `main`. You can also run it manually from the GitHub repository's **Actions** tab on `main`. Before pushing the initial Void lock to `main`, set the following in the GitHub `production` environment:
 
-- Secret `CLOUDFLARE_API_TOKEN` for the account that owns the Worker. Grant the Workers edit and resource access required by [Void's CI guide](https://void.cloud/integrations/cloudflare#deploying-from-ci).
+- Secret `CLOUDFLARE_API_TOKEN` for the account that owns the Worker. Grant **Account → Workers Scripts → Edit**; Void also lists the Worker's secrets, so **Read** must be included. Add the resource access required by [Void's CI guide](https://void.cloud/integrations/cloudflare#deploying-from-ci).
 - Variable `CLOUDFLARE_ACCOUNT_ID` for that same account.
 
 The workflow stops before deploying if the Void lock or Cloudflare credentials are missing. It installs frozen dependencies and requires tests to pass before running `pnpm deploy`. For a later local deployment, authenticate with `pnpm exec void cloudflare login` if needed, then run `CLOUDFLARE_WORKERS_SUBDOMAIN=langliu1216 pnpm deploy`.

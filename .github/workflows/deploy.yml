@@ -47,4 +47,11 @@ jobs:
             echo '::error::Configure the Cloudflare token and account ID in the production environment.'
             exit 1
           fi
+          # Void hides Wrangler's diagnostics for secret reads; surface a token-permission failure explicitly.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/promptnest/secrets")
+          if [ "$status" != "200" ]; then
+            echo "::error::The Cloudflare token cannot read the Worker's secrets (HTTP $status). Grant Account → Workers Scripts → Read and rerun."
+            exit 1
+          fi
           pnpm deploy
