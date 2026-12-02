@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, Images } from 'lucide-react'
+import { ArrowRight, Images, Plug } from 'lucide-react'
 
 import { FerrofluidBackground } from '@/components/ferrofluid-background'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,13 @@ const features = [
   {
     title: '模型标记',
     description: '记录使用的模型版本，跨平台切换不混乱。',
+  },
+  {
+    title: 'MCP 接入',
+    description: '通过 MCP 把画廊接进 Claude、Cursor 等客户端，直接搜索、复用提示词。',
+    to: '/mcp/docs',
+    cta: '接入文档',
+    icon: Plug,
   },
 ] as const
 
@@ -89,24 +96,27 @@ function HomePage() {
             </div>
           </section>
 
-          <section className='grid shrink-0 gap-4 sm:grid-cols-3'>
+          <section className='grid shrink-0 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
             {features.map((feature) => (
               <GlassCard
                 key={feature.title}
                 className='pointer-events-auto flex flex-col p-4 sm:p-5'
               >
-                <h3 className='text-base font-medium'>{feature.title}</h3>
+                <h3 className='flex items-center gap-2 text-base font-medium'>
+                  {'icon' in feature && <feature.icon className='size-4 text-white/70' />}
+                  {feature.title}
+                </h3>
                 <p className='mt-2 flex-1 text-sm leading-relaxed text-white/50'>
                   {feature.description}
                 </p>
                 <Button
-                  render={<Link to='/gallery' />}
+                  render={<Link to={'to' in feature ? feature.to : '/gallery'} />}
                   nativeButton={false}
                   variant='ghost'
                   size='sm'
                   className='mt-3 w-fit px-0 text-white/60 hover:bg-transparent hover:text-white'
                 >
-                  查看画廊
+                  {'cta' in feature ? feature.cta : '查看画廊'}
                   <ArrowRight className='size-3.5' />
                 </Button>
               </GlassCard>

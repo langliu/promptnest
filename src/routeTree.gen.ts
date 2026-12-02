@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiImagesRouteImport } from './routes/api/images'
 import { Route as GalleryIdRouteImport } from './routes/gallery_.$id'
+import { Route as McpDocsRouteImport } from './routes/mcp/docs'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminCategoriesIndexRouteImport } from './routes/_authenticated/admin/categories/index'
 import { Route as AuthenticatedAdminPromptsIndexRouteImport } from './routes/_authenticated/admin/prompts/index'
@@ -56,6 +57,11 @@ const GalleryIdRoute = GalleryIdRouteImport.update({
   path: '/gallery/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpDocsRoute = McpDocsRouteImport.update({
+  id: '/mcp/docs',
+  path: '/mcp/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/images': typeof ApiImagesRoute
   '/gallery/$id': typeof GalleryIdRoute
+  '/mcp/docs': typeof McpDocsRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/prompts/new': typeof AuthenticatedAdminPromptsNewRoute
   '/admin/categories/': typeof AuthenticatedAdminCategoriesIndexRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/api/images': typeof ApiImagesRoute
   '/gallery/$id': typeof GalleryIdRoute
+  '/mcp/docs': typeof McpDocsRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/prompts/new': typeof AuthenticatedAdminPromptsNewRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesIndexRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/images': typeof ApiImagesRoute
   '/gallery_/$id': typeof GalleryIdRoute
+  '/mcp/docs': typeof McpDocsRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/prompts/new': typeof AuthenticatedAdminPromptsNewRoute
   '/_authenticated/admin/categories/': typeof AuthenticatedAdminCategoriesIndexRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/images'
     | '/gallery/$id'
+    | '/mcp/docs'
     | '/admin/'
     | '/admin/prompts/new'
     | '/admin/categories/'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/api/images'
     | '/gallery/$id'
+    | '/mcp/docs'
     | '/admin'
     | '/admin/prompts/new'
     | '/admin/categories'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/api/images'
     | '/gallery_/$id'
+    | '/mcp/docs'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/prompts/new'
     | '/_authenticated/admin/categories/'
@@ -175,6 +187,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ApiImagesRoute: typeof ApiImagesRoute
   GalleryIdRoute: typeof GalleryIdRoute
+  McpDocsRoute: typeof McpDocsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -226,6 +239,13 @@ declare module '@tanstack/react-router' {
       path: '/gallery/$id'
       fullPath: '/gallery/$id'
       preLoaderRoute: typeof GalleryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp/docs': {
+      id: '/mcp/docs'
+      path: '/mcp/docs'
+      fullPath: '/mcp/docs'
+      preLoaderRoute: typeof McpDocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -305,6 +325,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ApiImagesRoute: ApiImagesRoute,
   GalleryIdRoute: GalleryIdRoute,
+  McpDocsRoute: McpDocsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

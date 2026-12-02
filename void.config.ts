@@ -3,7 +3,7 @@ import { defineConfig } from 'void/config'
 export default defineConfig({
   cloudflare: {
     name: 'promptnest',
-    main: '@tanstack/react-start/server-entry',
+    main: './src/server.ts',
     compatibility_date: '2026-06-20',
     compatibility_flags: ['nodejs_compat'],
     workers_dev: true,

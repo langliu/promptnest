@@ -8,7 +8,7 @@ Use Node.js 24.22+ (24.x) or 26.12+, and the pnpm version pinned in `package.jso
 pnpm install --frozen-lockfile
 ```
 
-Create an untracked `.env` at the repository root with `AUTH_PASSWORD` and `SESSION_SECRET`. Use a local password and a separate random session secret. If you already have a `.dev.vars` file, move its values to `.env` and remove the old file. Void accepts only `.env` for local values.
+Create an untracked `.env` at the repository root with `AUTH_PASSWORD` and `SESSION_SECRET`. Use a local password and a separate random session secret. Add `MCP_API_KEY` (any random string) only if you want to test the admin MCP tools locally. If you already have a `.dev.vars` file, move its values to `.env` and remove the old file. Void accepts only `.env` for local values.
 
 ```bash
 pnpm exec void env check
@@ -72,6 +72,72 @@ Do not pass `--platform` on this first run: select the existing Worker when Void
 The workflow stops before deploying if the Void lock or Cloudflare credentials are missing. It installs frozen dependencies and requires tests to pass before running `pnpm deploy`. For a later local deployment, authenticate with `pnpm exec void cloudflare login` if needed, then run `CLOUDFLARE_WORKERS_SUBDOMAIN=langliu1216 pnpm deploy`.
 
 Neither deployment command applies database migrations. After linking the existing Worker, use `pnpm cf:login` if needed and check `pnpm exec void db status` before separately running `pnpm db:migrate:remote`. Void uses the existing D1 migration history for direct Cloudflare deployments. Keep the existing SQL filenames in `db/migrations/` unchanged so already-applied migrations are recognized.
+
+### MCP server secret
+
+Admin MCP tools require `MCP_API_KEY`. It is already set as a Worker secret on `promptnest`; rotate it with `printf '%s' '<new key>' | pnpm exec void secret put MCP_API_KEY`. See [MCP server](#mcp-server).
+
+## MCP server
+
+PromptNest exposes a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP at:
+
+```
+https://promptnest.langliu1216.workers.dev/mcp
+```
+
+It is served from the custom TanStack server entry `src/server.ts`, which routes `/mcp` to the MCP handler and everything else to the app. The tool definitions live in `src/mcp/server.ts`, the data access in `src/mcp/data.ts`.
+
+### Tools
+
+Public, no authentication:
+
+| Tool                         | Description                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `promptnest_search_prompts`  | Search published prompts by keyword, model, category, starred; sort newest/popular/starred; paginated (20 per page) |
+| `promptnest_get_prompt`      | One prompt with full text, parameters and image URLs                                                                |
+| `promptnest_list_categories` | Categories with prompt counts                                                                                       |
+| `promptnest_list_models`     | Image models a prompt can use                                                                                       |
+| `promptnest_record_copy`     | Increment a published prompt's copy counter                                                                         |
+
+Admin, `Authorization: Bearer <MCP_API_KEY>` required:
+
+| Tool                                                                                       | Description                                                  |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `promptnest_create_prompt`                                                                 | Create a draft prompt                                        |
+| `promptnest_update_prompt`                                                                 | Partial update; `draft: false` publishes, `starred` features |
+| `promptnest_delete_prompt`                                                                 | Delete a prompt and its R2 images                            |
+| `promptnest_create_category` / `promptnest_update_category` / `promptnest_delete_category` | Category management                                          |
+
+Admin callers also see drafts in `promptnest_search_prompts` (`status: "draft"`) and `promptnest_get_prompt`. Requests with a missing key are anonymous; a wrong key gets `401`.
+
+### Client configuration
+
+Claude Code, Cursor, Claude Desktop and other Streamable HTTP clients:
+
+```json
+{
+  "mcpServers": {
+    "promptnest": {
+      "type": "http",
+      "url": "https://promptnest.langliu1216.workers.dev/mcp",
+      "headers": { "Authorization": "Bearer <MCP_API_KEY>" }
+    }
+  }
+}
+```
+
+Omit `headers` for read-only access. Claude Code CLI: `claude mcp add --transport http promptnest https://promptnest.langliu1216.workers.dev/mcp --header "Authorization: Bearer <MCP_API_KEY>"`.
+
+### Manual check
+
+```bash
+curl -X https://promptnest.langliu1216.workers.dev/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
+```
+
+A wrong `Host` or `Origin` header is rejected with `403` (DNS-rebinding protection); the server's own hostname is always allowed.
 
 ## Routing
 

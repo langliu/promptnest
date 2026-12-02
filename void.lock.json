@@ -2,7 +2,7 @@
   "version": 1,
   "source": {
     "name": "promptnest",
-    "main": "@tanstack/react-start/server-entry",
+    "main": "./src/server.ts",
     "compatibility_date": "2026-06-20",
     "compatibility_flags": ["nodejs_compat"],
     "workers_dev": true,
@@ -34,7 +34,7 @@
   },
   "resolved": {
     "name": "promptnest",
-    "main": "@tanstack/react-start/server-entry",
+    "main": "./src/server.ts",
     "compatibility_date": "2026-06-20",
     "compatibility_flags": ["nodejs_compat"],
     "workers_dev": true,
@@ -66,5 +66,5 @@
     "account_id": "c50226f9c0209f536f431996c521f7c9",
     "keep_vars": true
   },
-  "text": "// void:published-traffic:v1:eyJ3b3JrZXJzX2RldiI6dHJ1ZSwicHJldmlld191cmxzIjp0cnVlLCJyb3V0ZXMiOltdfQ\n{\n  \"name\": \"promptnest\",\n  \"main\": \"@tanstack/react-start/server-entry\",\n  \"compatibility_date\": \"2026-06-20\",\n  \"compatibility_flags\": [\n    \"nodejs_compat\"\n  ],\n  \"workers_dev\": true,\n  \"preview_urls\": true,\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"promptnest-db\",\n      \"database_id\": \"b121389b-040d-43b7-b749-b6012aaf3d55\",\n      \"migrations_dir\": \"db/migrations\"\n    }\n  ],\n  \"r2_buckets\": [\n    {\n      \"binding\": \"IMAGES\",\n      \"bucket_name\": \"promptnest-images\"\n    }\n  ],\n  \"observability\": {\n    \"enabled\": true,\n    \"logs\": {\n      \"head_sampling_rate\": 1\n    },\n    \"traces\": {\n      \"enabled\": true,\n      \"head_sampling_rate\": 0.01\n    }\n  },\n  \"account_id\": \"c50226f9c0209f536f431996c521f7c9\",\n  \"keep_vars\": true\n}\n"
+  "text": "// void:published-traffic:v1:eyJ3b3JrZXJzX2RldiI6dHJ1ZSwicHJldmlld191cmxzIjp0cnVlLCJyb3V0ZXMiOltdfQ\n{\n  \"name\": \"promptnest\",\n  \"main\": \"./src/server.ts\",\n  \"compatibility_date\": \"2026-06-20\",\n  \"compatibility_flags\": [\n    \"nodejs_compat\"\n  ],\n  \"workers_dev\": true,\n  \"preview_urls\": true,\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"promptnest-db\",\n      \"database_id\": \"b121389b-040d-43b7-b749-b6012aaf3d55\",\n      \"migrations_dir\": \"db/migrations\"\n    }\n  ],\n  \"r2_buckets\": [\n    {\n      \"binding\": \"IMAGES\",\n      \"bucket_name\": \"promptnest-images\"\n    }\n  ],\n  \"observability\": {\n    \"enabled\": true,\n    \"logs\": {\n      \"head_sampling_rate\": 1\n    },\n    \"traces\": {\n      \"enabled\": true,\n      \"head_sampling_rate\": 0.01\n    }\n  },\n  \"account_id\": \"c50226f9c0209f536f431996c521f7c9\",\n  \"keep_vars\": true\n}\n"
 }

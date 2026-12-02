@@ -12,7 +12,9 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
-  plugins: process.env.VITEST ? [] : [voidPlugin(), tanstackStart(), tailwindcss(), react()],
+  plugins: process.env.VITEST
+    ? []
+    : [voidPlugin(), tanstackStart({ server: { entry: 'server.ts' } }), tailwindcss(), react()],
   test: {
     environment: 'node',
   },
