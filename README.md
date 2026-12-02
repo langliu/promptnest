@@ -64,12 +64,12 @@ Do not pass `--platform` on this first run: select the existing Worker when Void
 
 ### Subsequent deployments
 
-Run **Deploy PromptNest with Void** manually from the GitHub repository's **Actions** tab on `main`. In the GitHub `production` environment, set:
+**Deploy PromptNest with Void** runs automatically on pushes to `main`. You can also run it manually from the GitHub repository's **Actions** tab on `main`. Before pushing the initial Void lock to `main`, set the following in the GitHub `production` environment:
 
 - Secret `CLOUDFLARE_API_TOKEN` for the account that owns the Worker. Grant the Workers edit and resource access required by [Void's CI guide](https://void.cloud/integrations/cloudflare#deploying-from-ci).
 - Variable `CLOUDFLARE_ACCOUNT_ID` for that same account.
 
-The workflow requires the committed Void lock, installs frozen dependencies, runs tests, and deploys with `pnpm deploy`. It does not run on pushes. For a later local deployment, authenticate with `pnpm exec void cloudflare login` if needed, then run `CLOUDFLARE_WORKERS_SUBDOMAIN=langliu1216 pnpm deploy`.
+The workflow stops before deploying if the Void lock or Cloudflare credentials are missing. It installs frozen dependencies and requires tests to pass before running `pnpm deploy`. For a later local deployment, authenticate with `pnpm exec void cloudflare login` if needed, then run `CLOUDFLARE_WORKERS_SUBDOMAIN=langliu1216 pnpm deploy`.
 
 Neither deployment command applies database migrations. After linking the existing Worker, use `pnpm cf:login` if needed and check `pnpm exec void db status` before separately running `pnpm db:migrate:remote`. Void uses the existing D1 migration history for direct Cloudflare deployments. Keep the existing SQL filenames in `db/migrations/` unchanged so already-applied migrations are recognized.
 
