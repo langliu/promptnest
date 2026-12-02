@@ -12,11 +12,13 @@
     "dist/**",
     "node_modules/**",
     ".wrangler/**",
+    ".void/**",
+    ".void-wrangler.jsonc",
+    ".cloudflare/**",
     ".nitro/**",
     ".output/**",
     ".tanstack/**",
     "src/routeTree.gen.ts",
-    "worker-configuration.d.ts",
     ".agents/**"
   ]
 }

@@ -8,6 +8,9 @@ dist-ssr
 .nitro
 .tanstack
 .wrangler
+.void/
+.void-wrangler.jsonc
+.cloudflare/
 .output
 .vinxi
 __unconfig*

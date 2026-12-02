@@ -1,10 +1,10 @@
 import path from 'node:path'
 
-import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
+import { voidPlugin } from 'void'
 
 export default defineConfig({
   resolve: {
@@ -12,10 +12,8 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
-  plugins: [
-    cloudflare({ viteEnvironment: { name: 'ssr' } }),
-    tanstackStart(),
-    tailwindcss(),
-    react(),
-  ],
+  plugins: process.env.VITEST ? [] : [voidPlugin(), tanstackStart(), tailwindcss(), react()],
+  test: {
+    environment: 'node',
+  },
 })

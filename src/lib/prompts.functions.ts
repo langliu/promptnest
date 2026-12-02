@@ -17,7 +17,7 @@ import { modelIdSchema } from '@/lib/models'
 import { formatPromptTags } from '@/lib/prompt-tags'
 import { logError } from '@/lib/utils'
 
-import { categories, prompt_images, prompts } from '../../drizzle/schema'
+import { categories, prompt_images, prompts } from '../../db/schema'
 
 function parseCategoryId(raw: FormDataEntryValue | null): number | null {
   const value = raw?.toString().trim()

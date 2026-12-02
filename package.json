@@ -7,16 +7,15 @@
   },
   "scripts": {
     "build": "vite build",
-    "cf:login": "wrangler login",
-    "cf:types": "wrangler types",
-    "db:console:local": "wrangler d1 execute promptnest-db --local",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply promptnest-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply promptnest-db --remote",
-    "db:reset:local": "rm -rf .wrangler/state/v3/d1 && pnpm db:migrate:local && pnpm db:seed:local",
-    "db:seed:local": "wrangler d1 execute promptnest-db --local --file=./drizzle/seed.local.sql",
+    "cf:login": "void cloudflare login",
+    "db:console:local": "void db execute",
+    "db:generate": "void db generate",
+    "db:migrate:local": "void db migrate",
+    "db:migrate:remote": "void db migrate --remote",
+    "db:reset:local": "void db seed",
+    "db:seed:local": "void db execute --file db/seed.sql",
     "db:setup:local": "pnpm db:migrate:local && pnpm db:seed:local",
-    "deploy": "pnpm build && wrangler deploy",
+    "deploy": "void deploy --platform cloudflare --skip-migrations",
     "dev": "pnpm db:migrate:local && vite dev --port 3000",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -24,8 +23,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "preview": "vite preview",
-    "r2:put:local": "wrangler r2 object put",
-    "test": "vitest run --config vitest.config.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -54,7 +52,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.70.2",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tanstack/devtools-vite": "latest",
@@ -65,17 +62,16 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "drizzle-kit": "^0.31.11",
     "jsdom": "^31.0.1",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.170.0"
+    "void": "1.12.2"
   },
   "engines": {
-    "node": ">=24.18.0",
+    "node": "^24.22.0 || >=26.12.0",
     "pnpm": ">=12.25.1"
   },
   "packageManager": "pnpm@12.25.1"

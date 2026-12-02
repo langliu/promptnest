@@ -1,15 +1,25 @@
-Welcome to your new TanStack Start app!
+# PromptNest
 
-# Getting Started
+## Getting Started
 
-To run this application:
+Use Node.js 24.22+ (24.x) or 26.12+, and the pnpm version pinned in `package.json`.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
+```
+
+Create an untracked `.env` at the repository root with `AUTH_PASSWORD` and `SESSION_SECRET`. Use a local password and a separate random session secret. If you already have a `.dev.vars` file, move its values to `.env` and remove the old file. Void accepts only `.env` for local values.
+
+```bash
+pnpm exec void env check
 pnpm dev
 ```
 
-# Building For Production
+`pnpm dev` uses Void to apply local D1 migrations before starting Vite. Run `pnpm db:seed:local` to add sample data, or `pnpm db:reset:local` to recreate and seed the local database. For local R2 uploads, open [Local Explorer](http://localhost:3000/cdn-cgi/local/explorer) while the dev server is running and select `promptnest-images` (the `IMAGES` binding).
+
+Void stores local D1 and R2 data in `.void/`. Any previous `.wrangler/state` data is left untouched and is not loaded automatically.
+
+## Building For Production
 
 To build this application for production:
 
@@ -38,18 +48,30 @@ If you prefer not to use Tailwind CSS:
 3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
 4. Uninstall the packages: `pnpm add @tailwindcss/vite tailwindcss --dev`
 
-## Deploy with Nitro
+## Deploy to Cloudflare with Void
 
-This project uses Nitro as a generic server adapter, so it can run on any Node-compatible host.
+The production target is the existing Worker [`promptnest`](https://promptnest.langliu1216.workers.dev/). `void.config.ts` points to its existing D1 database and R2 bucket. Keep `AUTH_PASSWORD` and `SESSION_SECRET` configured as Worker secrets; a local `.env` is never uploaded.
+
+### First deployment: link the existing Worker
+
+Run this interactively only when ready to publish to production:
 
 ```bash
-npm run build
-node dist/server/index.mjs
+CLOUDFLARE_WORKERS_SUBDOMAIN=langliu1216 pnpm exec void deploy --skip-migrations
 ```
 
-The build output is a self-contained Node server. To deploy, push the `dist/` directory to your host (Render, Fly.io, your own VPS, etc.) and run the server command above.
+Do not pass `--platform` on this first run: select the existing Worker when Void offers to link it and choose its current Cloudflare account. Void uploads and checks a candidate before activating it. Keep the Worker's Version URLs enabled for the check. Review and commit the resulting `void.lock.json` and any changes Void makes to `void.config.ts`.
 
-For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
+### Subsequent deployments
+
+Run **Deploy PromptNest with Void** manually from the GitHub repository's **Actions** tab on `main`. In the GitHub `production` environment, set:
+
+- Secret `CLOUDFLARE_API_TOKEN` for the account that owns the Worker. Grant the Workers edit and resource access required by [Void's CI guide](https://void.cloud/integrations/cloudflare#deploying-from-ci).
+- Variable `CLOUDFLARE_ACCOUNT_ID` for that same account.
+
+The workflow requires the committed Void lock, installs frozen dependencies, runs tests, and deploys with `pnpm deploy`. It does not run on pushes. For a later local deployment, authenticate with `pnpm exec void cloudflare login` if needed, then run `CLOUDFLARE_WORKERS_SUBDOMAIN=langliu1216 pnpm deploy`.
+
+Neither deployment command applies database migrations. After linking the existing Worker, use `pnpm cf:login` if needed and check `pnpm exec void db status` before separately running `pnpm db:migrate:remote`. Void uses the existing D1 migration history for direct Cloudflare deployments. Keep the existing SQL filenames in `db/migrations/` unchanged so already-applied migrations are recognized.
 
 ## Routing
 

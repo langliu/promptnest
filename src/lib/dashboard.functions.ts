@@ -7,7 +7,7 @@ import { formatDbError, getDb } from '@/lib/db'
 import { getModelLabel } from '@/lib/models'
 import { parsePromptTags } from '@/lib/prompt-tags'
 
-import { prompt_images, prompts } from '../../drizzle/schema'
+import { prompt_images, prompts } from '../../db/schema'
 
 export type DashboardStats = {
   totals: {

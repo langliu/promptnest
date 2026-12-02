@@ -6,7 +6,7 @@ import { authMiddleware } from '@/lib/auth.middleware'
 import { formatDbError, getDb } from '@/lib/db'
 import { logError } from '@/lib/utils'
 
-import { categories } from '../../drizzle/schema'
+import { categories } from '../../db/schema'
 
 const categoryInputSchema = z.object({
   name: z.string().trim().min(1, '分类名称不能为空').max(50, '分类名称不能超过 50 个字符'),
