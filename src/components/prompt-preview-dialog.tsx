@@ -161,7 +161,7 @@ export function PromptPreviewContent({ prompt, className, shareUrl }: PromptPrev
           ) : (
             <div className='text-muted-foreground flex size-full flex-col items-center justify-center gap-2'>
               <ImageIcon className='size-10' />
-              <span className='text-sm'>暂无结果</span>
+              <span className='text-sm'>暂无结果图</span>
             </div>
           )}
 

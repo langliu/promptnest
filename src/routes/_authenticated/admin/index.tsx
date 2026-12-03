@@ -27,7 +27,7 @@ const statCards = [
   },
   {
     key: 'images',
-    label: '结果总数',
+    label: '结果图总数',
     icon: ImageIcon,
     getValue: (stats: DashboardStats) => stats.totals.images,
     hint: (stats: DashboardStats) => `平均每条 ${stats.totals.avgImagesPerPrompt} 张`,
