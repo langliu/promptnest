@@ -15,8 +15,8 @@ const features = [
     description: '正向、负向 Prompt 和标签统一管理，方便搜索复用。',
   },
   {
-    title: '多图参考',
-    description: '每条 Prompt 可附带多张参考图，效果一目了然。',
+    title: '多图结果',
+    description: '每条 Prompt 可附带多张结果图，效果一目了然。',
   },
   {
     title: '模型标记',
@@ -81,7 +81,7 @@ function HomePage() {
               PromptNest
             </h1>
             <p className='mx-auto mt-5 max-w-3xl text-base leading-relaxed text-white/55 sm:text-lg'>
-              集中管理你的 AI 绘图提示词、参考图片和模型参数。 随时复用，不再散落在聊天记录里。
+              集中管理你的 AI 绘图提示词、结果图片和模型参数。 随时复用，不再散落在聊天记录里。
             </p>
 
             <div className='pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3'>

@@ -179,7 +179,7 @@ export function PromptForm({
 
       {mode === 'edit' && visibleExistingImages.length > 0 && (
         <div className='space-y-2'>
-          <Label>已有参考图</Label>
+          <Label>已有结果</Label>
           <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
             {visibleExistingImages.map((image, index) => (
               <div
@@ -229,7 +229,7 @@ export function PromptForm({
       )}
 
       <div className='space-y-2'>
-        <Label>{mode === 'edit' ? '新增参考图' : '参考图片'}</Label>
+        <Label>{mode === 'edit' ? '新增结果' : '结果图片'}</Label>
         <ImageUpload
           images={images}
           onChange={setImages}

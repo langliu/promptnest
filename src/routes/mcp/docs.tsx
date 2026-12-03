@@ -63,7 +63,7 @@ const publicTools = [
     name: 'promptnest_search_prompts',
     description: '按关键词、模型、分类、星标搜索已发布提示词，支持排序和分页。',
   },
-  { name: 'promptnest_get_prompt', description: '读取一条提示词的完整正文、参数和参考图地址。' },
+  { name: 'promptnest_get_prompt', description: '读取一条提示词的完整正文、参数和结果图片。' },
   { name: 'promptnest_list_categories', description: '列出分类及每个分类下的提示词数量。' },
   { name: 'promptnest_list_models', description: '列出提示词可使用的图像模型。' },
   { name: 'promptnest_record_copy', description: '为已发布提示词累计一次复制。' },
@@ -75,7 +75,7 @@ const adminTools = [
     name: 'promptnest_update_prompt',
     description: '局部更新；draft: false 发布，starred 设为精选。',
   },
-  { name: 'promptnest_delete_prompt', description: '删除提示词及其参考图。' },
+  { name: 'promptnest_delete_prompt', description: '删除提示词及其结果图片。' },
   { name: 'promptnest_create_category', description: '新建分类。' },
   { name: 'promptnest_update_category', description: '更新分类。' },
   { name: 'promptnest_delete_category', description: '删除分类。' },
@@ -146,7 +146,7 @@ function McpPage() {
       </h1>
       <p className='mt-4 max-w-2xl text-base leading-relaxed text-white/55'>
         PromptNest 内置 MCP 服务器（Streamable HTTP）。接入后，Claude、Cursor
-        等客户端可以直接搜索画廊里的提示词、读取正文和参考图， 带上 API Key
+        等客户端可以直接搜索画廊里的提示词、读取正文和结果图片， 带上 API Key
         还能代替你新建、发布和整理提示词。
       </p>
 
