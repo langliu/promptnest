@@ -33,6 +33,7 @@ export type GalleryPrompt = {
   starred: boolean
   copy_count: number
   images: { id: number; url: string; thumbnailUrl?: string; sort_order: number | null }[]
+  referenceImages?: { id: number; url: string; thumbnailUrl?: string; sort_order: number | null }[]
 }
 
 type PromptPreviewDialogProps = {
@@ -117,6 +118,7 @@ export function PromptPreviewContent({ prompt, className, shareUrl }: PromptPrev
   }
 
   const images = prompt.images
+  const referenceImages = prompt.referenceImages ?? []
   const hasMultipleImages = images.length > 1
   const tags = parsePromptTags(prompt.tags)
 
@@ -207,6 +209,25 @@ export function PromptPreviewContent({ prompt, className, shareUrl }: PromptPrev
                 <img src={image.url} alt='' className='size-full object-cover' />
               </button>
             ))}
+          </div>
+        )}
+
+        {referenceImages.length > 0 && (
+          <div className='border-border/60 shrink-0 border-t p-3'>
+            <p className='text-muted-foreground mb-2 text-xs'>参考图</p>
+            <div className='flex gap-2 overflow-x-auto'>
+              {referenceImages.map((image) => (
+                <a
+                  key={image.id}
+                  href={image.url}
+                  target='_blank'
+                  rel='noreferrer'
+                  className='size-14 shrink-0 overflow-hidden rounded-md border border-transparent opacity-80 transition-opacity hover:opacity-100'
+                >
+                  <img src={image.url} alt='' className='size-full object-cover' />
+                </a>
+              ))}
+            </div>
           </div>
         )}
       </div>

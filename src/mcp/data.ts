@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, like, or, sql } from 'void/db'
+import { and, count, desc, eq, inArray, isNull, like, ne, or, sql } from 'void/db'
 import { z } from 'zod'
 
 import { NO_CATEGORY_VALUE } from '@/lib/categories.functions'
@@ -48,6 +48,7 @@ export type McpPromptSummary = {
 
 export type McpPromptDetail = McpPromptSummary & {
   images: { id: number; url: string; thumbnailUrl: string; sortOrder: number }[]
+  referenceImages: { id: number; url: string; thumbnailUrl: string; sortOrder: number }[]
   parameters: string | null
 }
 
@@ -59,7 +60,7 @@ async function loadImages(promptIds: number[]) {
   const rows = await db
     .select()
     .from(prompt_images)
-    .where(inArray(prompt_images.prompt_id, promptIds))
+    .where(and(inArray(prompt_images.prompt_id, promptIds), ne(prompt_images.kind, 'reference')))
     .orderBy(prompt_images.sort_order)
 
   const map = new Map<
@@ -213,10 +214,25 @@ export async function getPromptById(id: number, options: { includeDrafts: boolea
     loadImages([row.id]),
     loadCategoryNames(row.category_id !== null ? [row.category_id] : []),
   ])
+  const referenceRows = await (async () => {
+    const db = await getDb()
+    if (!db) return []
+    return db
+      .select()
+      .from(prompt_images)
+      .where(and(eq(prompt_images.prompt_id, row.id), eq(prompt_images.kind, 'reference')))
+      .orderBy(prompt_images.sort_order)
+  })()
 
   return {
     ...toSummary(row, images, categoryNames),
     images: images.get(row.id) ?? [],
+    referenceImages: referenceRows.map((row) => ({
+      id: row.id,
+      url: getImageUrl(row.r2_key),
+      thumbnailUrl: getThumbnailUrl(row.r2_key, row.thumbnail_r2_key),
+      sortOrder: row.sort_order ?? 0,
+    })),
     parameters: row.parameters,
   } satisfies McpPromptDetail
 }

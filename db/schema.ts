@@ -35,9 +35,14 @@ export const prompts = sqliteTable('prompts', {
   updated_at: integer('updated_at', { mode: 'timestamp' }).notNull(),
 })
 
+export const PROMPT_IMAGE_KINDS = ['result', 'reference'] as const
+export type PromptImageKind = (typeof PROMPT_IMAGE_KINDS)[number]
+
 export const prompt_images = sqliteTable('prompt_images', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   prompt_id: integer('prompt_id').notNull(),
+  /** `result` = 生成结果图，`reference` = 参考图；旧行默认为 result。 */
+  kind: text('kind', { enum: PROMPT_IMAGE_KINDS }).notNull().default('result'),
   r2_key: text('r2_key').notNull(),
   thumbnail_r2_key: text('thumbnail_r2_key'),
   sort_order: integer('sort_order').default(0),

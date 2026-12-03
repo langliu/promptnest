@@ -57,7 +57,7 @@ function AdminNewPromptPage() {
           categoryOptions={categoryOptions}
           modelOptions={modelOptions}
           onCancel={() => navigate({ to: '/admin/prompts' })}
-          onSubmit={async ({ formData, images }) => {
+          onSubmit={async ({ formData, images, referenceImages }) => {
             const payload = new FormData()
             payload.append('title', formData.title)
             payload.append('prompt', formData.prompt)
@@ -69,10 +69,17 @@ function AdminNewPromptPage() {
               payload.append('images', image.file)
               payload.append('thumbnails', image.thumbnailFile ?? new File([], 'missing-thumbnail'))
             }
+            for (const image of referenceImages) {
+              payload.append('referenceImages', image.file)
+              payload.append(
+                'referenceThumbnails',
+                image.thumbnailFile ?? new File([], 'missing-thumbnail'),
+              )
+            }
 
             await createPrompt({ data: payload })
 
-            for (const image of images) {
+            for (const image of [...images, ...referenceImages]) {
               URL.revokeObjectURL(image.previewUrl)
             }
 

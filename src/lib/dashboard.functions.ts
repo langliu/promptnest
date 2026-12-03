@@ -98,7 +98,10 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
         modelLabelRows,
       ] = await db.batch([
         db.select({ count: count() }).from(prompts),
-        db.select({ count: count() }).from(prompt_images),
+        db
+          .select({ count: count() })
+          .from(prompt_images)
+          .where(ne(prompt_images.kind, 'reference')),
         db.select({ copy_count: prompts.copy_count, starred: prompts.starred }).from(prompts),
         db.select({ count: count() }).from(prompts).where(gte(prompts.created_at, last7Days)),
         db.select({ count: count() }).from(prompts).where(gte(prompts.created_at, last30Days)),
@@ -142,7 +145,12 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
                 count: count(),
               })
               .from(prompt_images)
-              .where(inArray(prompt_images.prompt_id, recentIds))
+              .where(
+                and(
+                  inArray(prompt_images.prompt_id, recentIds),
+                  ne(prompt_images.kind, 'reference'),
+                ),
+              )
               .groupBy(prompt_images.prompt_id)
           : []
 

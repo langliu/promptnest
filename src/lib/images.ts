@@ -1,4 +1,5 @@
 export const MAX_PROMPT_IMAGES = 10
+export const MAX_REFERENCE_IMAGES = 5
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 export const THUMBNAIL_MAX_SIZE = 960
 export const THUMBNAIL_QUALITY = 0.9
@@ -50,6 +51,40 @@ export function validateImageFile(file: File) {
     return `图片 ${file.name} 超过 5MB 限制`
   }
   return null
+}
+
+/** 从 FormData 里解析一组图片和对应的客户端缩略图，校验类型、大小和数量上限。 */
+export function parseFormImageFiles(
+  data: FormData,
+  fields: { images: string; thumbnails: string },
+  maxImages: number,
+) {
+  const imageFiles = data
+    .getAll(fields.images)
+    .filter((entry): entry is File => entry instanceof File)
+  const thumbnailFiles = data
+    .getAll(fields.thumbnails)
+    .map((entry) => (entry instanceof File && entry.size > 0 ? entry : null))
+    .slice(0, imageFiles.length)
+  while (thumbnailFiles.length < imageFiles.length) {
+    thumbnailFiles.push(null)
+  }
+
+  if (imageFiles.length > maxImages) {
+    throw new Error(`最多上传 ${maxImages} 张图片`)
+  }
+
+  for (const file of imageFiles) {
+    const error = validateImageFile(file)
+    if (error) throw new Error(error)
+  }
+  for (const file of thumbnailFiles) {
+    if (!file) continue
+    const error = validateImageFile(file)
+    if (error) throw new Error(error)
+  }
+
+  return { imageFiles, thumbnailFiles }
 }
 
 export function buildPromptImageKey(promptId: number, fileName: string) {

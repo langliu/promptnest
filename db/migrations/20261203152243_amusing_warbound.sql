@@ -1,0 +1,1 @@
+ALTER TABLE `prompt_images` ADD `kind` text DEFAULT 'result' NOT NULL;

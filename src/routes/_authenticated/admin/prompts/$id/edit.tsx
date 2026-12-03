@@ -77,8 +77,17 @@ function AdminEditPromptPage() {
             tags: prompt.tags ?? '',
           }}
           existingImages={prompt.images}
+          existingReferenceImages={prompt.referenceImages}
           onCancel={() => navigate({ to: '/admin/prompts' })}
-          onSubmit={async ({ formData, images, removeImageIds, imageOrder }) => {
+          onSubmit={async ({
+            formData,
+            images,
+            removeImageIds,
+            imageOrder,
+            referenceImages,
+            removeReferenceImageIds,
+            referenceImageOrder,
+          }) => {
             const payload = new FormData()
             payload.append('id', String(prompt.id))
             payload.append('title', formData.title)
@@ -93,14 +102,27 @@ function AdminEditPromptPage() {
             if (imageOrder.length > 0) {
               payload.append('imageOrder', imageOrder.join(','))
             }
+            if (removeReferenceImageIds.length > 0) {
+              payload.append('removeReferenceImageIds', removeReferenceImageIds.join(','))
+            }
+            if (referenceImageOrder.length > 0) {
+              payload.append('referenceImageOrder', referenceImageOrder.join(','))
+            }
             for (const image of images) {
               payload.append('images', image.file)
               payload.append('thumbnails', image.thumbnailFile ?? new File([], 'missing-thumbnail'))
             }
+            for (const image of referenceImages) {
+              payload.append('referenceImages', image.file)
+              payload.append(
+                'referenceThumbnails',
+                image.thumbnailFile ?? new File([], 'missing-thumbnail'),
+              )
+            }
 
             await updatePrompt({ data: payload })
 
-            for (const image of images) {
+            for (const image of [...images, ...referenceImages]) {
               URL.revokeObjectURL(image.previewUrl)
             }
 

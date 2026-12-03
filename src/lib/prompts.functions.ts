@@ -11,7 +11,8 @@ import {
   getThumbnailKey,
   getThumbnailUrl,
   MAX_PROMPT_IMAGES,
-  validateImageFile,
+  MAX_REFERENCE_IMAGES,
+  parseFormImageFiles,
 } from '@/lib/images'
 import { buildModelLabelMap, resolveModelLabel } from '@/lib/models'
 import { assertModelExists } from '@/lib/models.server'
@@ -19,6 +20,7 @@ import { formatPromptTags } from '@/lib/prompt-tags'
 import { logError } from '@/lib/utils'
 
 import { categories, models, prompt_images, prompts } from '../../db/schema'
+import type { PromptImageKind } from '../../db/schema'
 
 function parseCategoryId(raw: FormDataEntryValue | null): number | null {
   const value = raw?.toString().trim()
@@ -86,26 +88,19 @@ function parseCreatePromptFormData(data: FormData) {
       category_id,
     })
 
-  const imageFiles = data.getAll('images').filter((entry): entry is File => entry instanceof File)
-  const thumbnailFiles = data
-    .getAll('thumbnails')
-    .map((entry) => (entry instanceof File && entry.size > 0 ? entry : null))
+  const { imageFiles, thumbnailFiles } = parseFormImageFiles(
+    data,
+    { images: 'images', thumbnails: 'thumbnails' },
+    MAX_PROMPT_IMAGES,
+  )
+  const { imageFiles: referenceFiles, thumbnailFiles: referenceThumbnailFiles } =
+    parseFormImageFiles(
+      data,
+      { images: 'referenceImages', thumbnails: 'referenceThumbnails' },
+      MAX_REFERENCE_IMAGES,
+    )
 
-  if (imageFiles.length > MAX_PROMPT_IMAGES) {
-    throw new Error(`最多上传 ${MAX_PROMPT_IMAGES} 张图片`)
-  }
-
-  for (const file of imageFiles) {
-    const error = validateImageFile(file)
-    if (error) throw new Error(error)
-  }
-  for (const file of thumbnailFiles) {
-    if (!file) continue
-    const error = validateImageFile(file)
-    if (error) throw new Error(error)
-  }
-
-  return { ...parsed, imageFiles, thumbnailFiles }
+  return { ...parsed, imageFiles, thumbnailFiles, referenceFiles, referenceThumbnailFiles }
 }
 
 function parseUpdatePromptFormData(data: FormData) {
@@ -118,6 +113,8 @@ function parseUpdatePromptFormData(data: FormData) {
   const normalizedTags = formatPromptTags(tags)
   const removeImageIdsRaw = data.get('removeImageIds')?.toString().trim() ?? ''
   const imageOrderRaw = data.get('imageOrder')?.toString().trim() ?? ''
+  const removeReferenceImageIdsRaw = data.get('removeReferenceImageIds')?.toString().trim() ?? ''
+  const referenceImageOrderRaw = data.get('referenceImageOrder')?.toString().trim() ?? ''
   const category_id = parseCategoryId(data.get('category_id'))
 
   const parsed = z
@@ -131,6 +128,8 @@ function parseUpdatePromptFormData(data: FormData) {
       category_id: z.number().int().positive().nullable(),
       removeImageIds: z.array(z.number().int().positive()),
       imageOrder: z.array(z.number().int().positive()),
+      removeReferenceImageIds: z.array(z.number().int().positive()),
+      referenceImageOrder: z.array(z.number().int().positive()),
     })
     .parse({
       id,
@@ -146,28 +145,33 @@ function parseUpdatePromptFormData(data: FormData) {
       imageOrder: imageOrderRaw
         ? imageOrderRaw.split(',').map((value) => Number(value.trim()))
         : [],
+      removeReferenceImageIds: removeReferenceImageIdsRaw
+        ? removeReferenceImageIdsRaw.split(',').map((value) => Number(value.trim()))
+        : [],
+      referenceImageOrder: referenceImageOrderRaw
+        ? referenceImageOrderRaw.split(',').map((value) => Number(value.trim()))
+        : [],
     })
 
-  const imageFiles = data.getAll('images').filter((entry): entry is File => entry instanceof File)
-  const thumbnailFiles = data
-    .getAll('thumbnails')
-    .map((entry) => (entry instanceof File && entry.size > 0 ? entry : null))
+  const { imageFiles, thumbnailFiles } = parseFormImageFiles(
+    data,
+    { images: 'images', thumbnails: 'thumbnails' },
+    MAX_PROMPT_IMAGES,
+  )
+  const { imageFiles: referenceFiles, thumbnailFiles: referenceThumbnailFiles } =
+    parseFormImageFiles(
+      data,
+      { images: 'referenceImages', thumbnails: 'referenceThumbnails' },
+      MAX_REFERENCE_IMAGES,
+    )
 
-  if (imageFiles.length > MAX_PROMPT_IMAGES) {
-    throw new Error(`最多上传 ${MAX_PROMPT_IMAGES} 张图片`)
+  return {
+    ...parsed,
+    imageFiles,
+    thumbnailFiles,
+    referenceFiles,
+    referenceThumbnailFiles,
   }
-
-  for (const file of imageFiles) {
-    const error = validateImageFile(file)
-    if (error) throw new Error(error)
-  }
-  for (const file of thumbnailFiles) {
-    if (!file) continue
-    const error = validateImageFile(file)
-    if (error) throw new Error(error)
-  }
-
-  return { ...parsed, imageFiles, thumbnailFiles }
 }
 
 const promptSearchSchema = z.object({
@@ -196,20 +200,27 @@ async function fetchPromptsWithImages(promptRows: (typeof prompts.$inferSelect)[
     .where(inArray(prompt_images.prompt_id, promptIds))
     .orderBy(prompt_images.sort_order)
 
-  const imagesByPromptId = new Map<
-    number,
-    { id: number; url: string; thumbnailUrl: string; sort_order: number | null }[]
-  >()
+  type PromptImageEntry = {
+    id: number
+    url: string
+    thumbnailUrl: string
+    sort_order: number | null
+  }
+
+  const imagesByPromptId = new Map<number, PromptImageEntry[]>()
+  const referencesByPromptId = new Map<number, PromptImageEntry[]>()
 
   for (const image of imageRows) {
-    const list = imagesByPromptId.get(image.prompt_id) ?? []
-    list.push({
+    const entry: PromptImageEntry = {
       id: image.id,
       url: getImageUrl(image.r2_key),
       thumbnailUrl: getThumbnailUrl(image.r2_key, image.thumbnail_r2_key),
       sort_order: image.sort_order,
-    })
-    imagesByPromptId.set(image.prompt_id, list)
+    }
+    const target = image.kind === 'reference' ? referencesByPromptId : imagesByPromptId
+    const list = target.get(image.prompt_id) ?? []
+    list.push(entry)
+    target.set(image.prompt_id, list)
   }
 
   const categoryIds = [
@@ -234,6 +245,7 @@ async function fetchPromptsWithImages(promptRows: (typeof prompts.$inferSelect)[
   return promptRows.map((row) => ({
     ...row,
     images: imagesByPromptId.get(row.id) ?? [],
+    referenceImages: referencesByPromptId.get(row.id) ?? [],
     categoryName: row.category_id ? (categoryNameById.get(row.category_id) ?? null) : null,
     modelLabel: resolveModelLabel(modelLabelById, row.model),
   }))
@@ -438,21 +450,24 @@ export const getGalleryPromptByIdFn = createServerFn({ method: 'GET' })
         .where(eq(models.id, prompt.model))
         .limit(1)
 
-      const images = await db
+      const imageRows = await db
         .select()
         .from(prompt_images)
         .where(eq(prompt_images.prompt_id, id))
         .orderBy(prompt_images.sort_order)
 
+      const toImageEntry = (image: typeof prompt_images.$inferSelect) => ({
+        id: image.id,
+        url: getImageUrl(image.r2_key),
+        thumbnailUrl: getThumbnailUrl(image.r2_key, image.thumbnail_r2_key),
+        sort_order: image.sort_order,
+      })
+
       return {
         ...prompt,
         modelLabel: modelRow?.label ?? prompt.model,
-        images: images.map((image) => ({
-          id: image.id,
-          url: getImageUrl(image.r2_key),
-          thumbnailUrl: getThumbnailUrl(image.r2_key, image.thumbnail_r2_key),
-          sort_order: image.sort_order,
-        })),
+        images: imageRows.filter((image) => image.kind !== 'reference').map(toImageEntry),
+        referenceImages: imageRows.filter((image) => image.kind === 'reference').map(toImageEntry),
       }
     } catch {
       return null
@@ -561,21 +576,24 @@ export const getPromptByIdFn = createServerFn({ method: 'GET' })
         .where(eq(models.id, prompt.model))
         .limit(1)
 
-      const images = await db
+      const imageRows = await db
         .select()
         .from(prompt_images)
         .where(eq(prompt_images.prompt_id, id))
         .orderBy(prompt_images.sort_order)
 
+      const toImageEntry = (image: typeof prompt_images.$inferSelect) => ({
+        id: image.id,
+        url: getImageUrl(image.r2_key),
+        thumbnailUrl: getThumbnailUrl(image.r2_key, image.thumbnail_r2_key),
+        sort_order: image.sort_order,
+      })
+
       return {
         ...prompt,
         modelLabel: modelRow?.label ?? prompt.model,
-        images: images.map((image) => ({
-          id: image.id,
-          url: getImageUrl(image.r2_key),
-          thumbnailUrl: getThumbnailUrl(image.r2_key, image.thumbnail_r2_key),
-          sort_order: image.sort_order,
-        })),
+        images: imageRows.filter((image) => image.kind !== 'reference').map(toImageEntry),
+        referenceImages: imageRows.filter((image) => image.kind === 'reference').map(toImageEntry),
       }
     } catch {
       return null
@@ -598,7 +616,7 @@ export const createPromptFn = createServerFn({ method: 'POST' })
       if (!db) {
         throw new Error('数据库不可用，请确认本地 D1 已启动')
       }
-      if (data.imageFiles.length > 0 && !bucket) {
+      if ((data.imageFiles.length > 0 || data.referenceFiles.length > 0) && !bucket) {
         throw new Error('图片存储不可用，请确认本地 R2 已启动')
       }
 
@@ -628,8 +646,12 @@ export const createPromptFn = createServerFn({ method: 'POST' })
       }
 
       try {
-        for (const [index, file] of data.imageFiles.entries()) {
-          const { imageKey, thumbnailKey } = buildPromptImageKeys(created.id, file.name)
+        const uploadImage = async (
+          file: File,
+          thumbnailFile: File | null,
+          options: { promptId: number; kind: PromptImageKind; sortOrder: number },
+        ) => {
+          const { imageKey, thumbnailKey } = buildPromptImageKeys(options.promptId, file.name)
           const buffer = await file.arrayBuffer()
 
           await bucket!.put(imageKey, buffer, {
@@ -637,7 +659,6 @@ export const createPromptFn = createServerFn({ method: 'POST' })
           })
           uploadedKeys.push(imageKey)
 
-          const thumbnailFile = data.thumbnailFiles[index]
           const storedThumbnailKey = thumbnailFile ? thumbnailKey : null
           if (thumbnailFile) {
             await bucket!.put(thumbnailKey, await thumbnailFile.arrayBuffer(), {
@@ -647,11 +668,27 @@ export const createPromptFn = createServerFn({ method: 'POST' })
           }
 
           await db.insert(prompt_images).values({
-            prompt_id: created.id,
+            prompt_id: options.promptId,
+            kind: options.kind,
             r2_key: imageKey,
             thumbnail_r2_key: storedThumbnailKey,
-            sort_order: index,
+            sort_order: options.sortOrder,
             created_at: now,
+          })
+        }
+
+        for (const [index, file] of data.imageFiles.entries()) {
+          await uploadImage(file, data.thumbnailFiles[index] ?? null, {
+            promptId: created.id,
+            kind: 'result',
+            sortOrder: index,
+          })
+        }
+        for (const [index, file] of data.referenceFiles.entries()) {
+          await uploadImage(file, data.referenceThumbnailFiles[index] ?? null, {
+            promptId: created.id,
+            kind: 'reference',
+            sortOrder: index,
           })
         }
       } catch (error) {
@@ -695,14 +732,23 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
         .where(eq(prompt_images.prompt_id, data.id))
         .orderBy(prompt_images.sort_order)
 
+      const resultImages = currentImages.filter((image) => image.kind !== 'reference')
+      const referenceImages = currentImages.filter((image) => image.kind === 'reference')
+
       const remainingCount =
-        currentImages.length - data.removeImageIds.length + data.imageFiles.length
+        resultImages.length - data.removeImageIds.length + data.imageFiles.length
 
       if (remainingCount > MAX_PROMPT_IMAGES) {
         throw new Error(`最多保留 ${MAX_PROMPT_IMAGES} 张图片`)
       }
 
-      if (data.imageFiles.length > 0 && !bucket) {
+      const remainingReferenceCount =
+        referenceImages.length - data.removeReferenceImageIds.length + data.referenceFiles.length
+      if (remainingReferenceCount > MAX_REFERENCE_IMAGES) {
+        throw new Error(`最多保留 ${MAX_REFERENCE_IMAGES} 张参考图`)
+      }
+
+      if ((data.imageFiles.length > 0 || data.referenceFiles.length > 0) && !bucket) {
         throw new Error('图片存储不可用，请确认本地 R2 已启动')
       }
 
@@ -724,7 +770,7 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
         })
         .where(eq(prompts.id, data.id))
 
-      const imagesToRemove = currentImages.filter((image) => data.removeImageIds.includes(image.id))
+      const imagesToRemove = resultImages.filter((image) => data.removeImageIds.includes(image.id))
 
       for (const image of imagesToRemove) {
         if (bucket) {
@@ -737,7 +783,7 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
         await db.delete(prompt_images).where(eq(prompt_images.id, image.id))
       }
 
-      const remainingImages = currentImages.filter(
+      const remainingImages = resultImages.filter(
         (image) => !data.removeImageIds.includes(image.id),
       )
       const orderIds =
@@ -759,7 +805,11 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
       }
 
       try {
-        for (const [index, file] of data.imageFiles.entries()) {
+        const uploadNewImage = async (
+          file: File,
+          thumbnailFile: File | null,
+          options: { kind: PromptImageKind; sortOrder: number },
+        ) => {
           const { imageKey, thumbnailKey } = buildPromptImageKeys(data.id, file.name)
           const buffer = await file.arrayBuffer()
 
@@ -768,8 +818,7 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
           })
           uploadedKeys.push(imageKey)
 
-          const thumbnailFile = data.thumbnailFiles[index]
-          const storedThumbnailKey = thumbnailFile ? thumbnailKey : null
+          const thumbnailFileKey = thumbnailFile ? thumbnailKey : null
           if (thumbnailFile) {
             await bucket!.put(thumbnailKey, await thumbnailFile.arrayBuffer(), {
               httpMetadata: { contentType: thumbnailFile.type },
@@ -779,10 +828,62 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
 
           await db.insert(prompt_images).values({
             prompt_id: data.id,
+            kind: options.kind,
             r2_key: imageKey,
-            thumbnail_r2_key: storedThumbnailKey,
-            sort_order: orderedRemainingImages.length + index,
+            thumbnail_r2_key: thumbnailFileKey,
+            sort_order: options.sortOrder,
             created_at: now,
+          })
+        }
+
+        for (const [index, file] of data.imageFiles.entries()) {
+          await uploadNewImage(file, data.thumbnailFiles[index] ?? null, {
+            kind: 'result',
+            sortOrder: orderedRemainingImages.length + index,
+          })
+        }
+
+        const referencesToRemove = referenceImages.filter((image) =>
+          data.removeReferenceImageIds.includes(image.id),
+        )
+        for (const image of referencesToRemove) {
+          if (bucket) {
+            await bucket.delete(image.r2_key)
+            const thumbnailKey = image.thumbnail_r2_key ?? getThumbnailKey(image.r2_key)
+            if (thumbnailKey) {
+              await bucket.delete(thumbnailKey)
+            }
+          }
+          await db.delete(prompt_images).where(eq(prompt_images.id, image.id))
+        }
+
+        const remainingReferences = referenceImages.filter(
+          (image) => !data.removeReferenceImageIds.includes(image.id),
+        )
+        const referenceOrderIds =
+          data.referenceImageOrder.length > 0
+            ? data.referenceImageOrder
+            : remainingReferences.map((image) => image.id)
+        const referenceOrderIndex = new Map(referenceOrderIds.map((id, index) => [id, index]))
+        const orderedRemainingReferences = [...remainingReferences].sort((a, b) => {
+          const aIndex = referenceOrderIndex.get(a.id) ?? Number.MAX_SAFE_INTEGER
+          const bIndex = referenceOrderIndex.get(b.id) ?? Number.MAX_SAFE_INTEGER
+          if (aIndex !== bIndex) return aIndex - bIndex
+          return (a.sort_order ?? 0) - (b.sort_order ?? 0)
+        })
+
+        for (const [index, image] of orderedRemainingReferences.entries()) {
+          if (image.sort_order === index) continue
+          await db
+            .update(prompt_images)
+            .set({ sort_order: index })
+            .where(eq(prompt_images.id, image.id))
+        }
+
+        for (const [index, file] of data.referenceFiles.entries()) {
+          await uploadNewImage(file, data.referenceThumbnailFiles[index] ?? null, {
+            kind: 'reference',
+            sortOrder: orderedRemainingReferences.length + index,
           })
         }
       } catch (error) {
@@ -790,7 +891,11 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
         throw error instanceof Error ? error : new Error('图片上传失败')
       }
 
-      return { id: data.id, imageCount: remainingCount }
+      return {
+        id: data.id,
+        imageCount: remainingCount,
+        referenceImageCount: remainingReferenceCount,
+      }
     } catch (error) {
       throw new Error(formatDbError(error))
     }
