@@ -4,10 +4,10 @@ import { and, count, desc, gte, inArray, isNotNull, ne } from 'void/db'
 
 import { authMiddleware } from '@/lib/auth.middleware'
 import { formatDbError, getDb } from '@/lib/db'
-import { getModelLabel } from '@/lib/models'
+import { buildModelLabelMap, resolveModelLabel } from '@/lib/models'
 import { parsePromptTags } from '@/lib/prompt-tags'
 
-import { prompt_images, prompts } from '../../db/schema'
+import { models, prompt_images, prompts } from '../../db/schema'
 
 export type DashboardStats = {
   totals: {
@@ -95,6 +95,7 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
         trendRows,
         tagRows,
         recentRows,
+        modelLabelRows,
       ] = await db.batch([
         db.select({ count: count() }).from(prompts),
         db.select({ count: count() }).from(prompt_images),
@@ -127,7 +128,10 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
           .from(prompts)
           .orderBy(desc(prompts.created_at))
           .limit(5),
+        db.select({ id: models.id, label: models.label }).from(models),
       ])
+
+      const modelLabelById = buildModelLabelMap(modelLabelRows)
 
       const recentIds = recentRows.map((row) => row.id)
       const imageCountRows =
@@ -174,7 +178,7 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
         },
         modelDistribution: modelRows.map((row) => ({
           model: row.model,
-          label: getModelLabel(row.model),
+          label: resolveModelLabel(modelLabelById, row.model),
           count: row.count,
         })),
         creationTrend: buildCreationTrend(trendRows),
@@ -183,7 +187,7 @@ export const getDashboardStatsFn = createServerFn({ method: 'GET' })
           id: row.id,
           title: row.title,
           model: row.model,
-          modelLabel: getModelLabel(row.model),
+          modelLabel: resolveModelLabel(modelLabelById, row.model),
           imageCount: imageCountByPromptId.get(row.id) ?? 0,
           created_at: row.created_at,
         })),

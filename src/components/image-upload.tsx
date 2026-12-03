@@ -156,13 +156,13 @@ export function ImageUpload({
         <ImagePlus className='text-muted-foreground mb-3 size-8' />
         <p className='text-sm font-medium'>点击或拖拽上传图片</p>
         <p className='text-muted-foreground mt-1 text-xs'>
-          支持 JPG / PNG / WebP / GIF，单张最大 5MB，最多 {maxImages} 张
+          支持 JPG / PNG / WebP / GIF / JXL，单张最大 5MB，最多 {maxImages} 张
         </p>
         <input
           id='image-upload-input'
           ref={inputRef}
           type='file'
-          accept={ALLOWED_IMAGE_TYPES.join(',')}
+          accept={[...ALLOWED_IMAGE_TYPES, '.jxl'].join(',')}
           multiple
           className='hidden'
           disabled={disabled}

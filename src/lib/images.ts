@@ -3,7 +3,13 @@ export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 export const THUMBNAIL_MAX_SIZE = 960
 export const THUMBNAIL_QUALITY = 0.9
 
-export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const
+export const ALLOWED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/jxl',
+] as const
 
 export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number]
 
@@ -34,7 +40,10 @@ export function isAllowedImageType(type: string): type is AllowedImageType {
 }
 
 export function validateImageFile(file: File) {
-  if (!isAllowedImageType(file.type)) {
+  // 不认识 JXL 的浏览器（如 Chrome）file.type 为空，经 FormData 上传后变成 application/octet-stream
+  const isJxl =
+    /\.jxl$/i.test(file.name) && (file.type === '' || file.type === 'application/octet-stream')
+  if (!isAllowedImageType(file.type) && !isJxl) {
     return `不支持的图片格式：${file.name}`
   }
   if (file.size > MAX_IMAGE_SIZE_BYTES) {

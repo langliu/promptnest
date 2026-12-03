@@ -13,11 +13,12 @@ import {
   MAX_PROMPT_IMAGES,
   validateImageFile,
 } from '@/lib/images'
-import { modelIdSchema } from '@/lib/models'
+import { buildModelLabelMap, resolveModelLabel } from '@/lib/models'
+import { assertModelExists } from '@/lib/models.server'
 import { formatPromptTags } from '@/lib/prompt-tags'
 import { logError } from '@/lib/utils'
 
-import { categories, prompt_images, prompts } from '../../db/schema'
+import { categories, models, prompt_images, prompts } from '../../db/schema'
 
 function parseCategoryId(raw: FormDataEntryValue | null): number | null {
   const value = raw?.toString().trim()
@@ -72,7 +73,7 @@ function parseCreatePromptFormData(data: FormData) {
       title: z.string().min(1, '标题不能为空'),
       prompt: z.string().min(1, '正向 Prompt 不能为空'),
       negative_prompt: z.string().optional(),
-      model: modelIdSchema,
+      model: z.string().trim().min(1, '请选择模型').max(50, '模型 ID 不能超过 50 个字符'),
       tags: z.string().optional(),
       category_id: z.number().int().positive().nullable(),
     })
@@ -125,7 +126,7 @@ function parseUpdatePromptFormData(data: FormData) {
       title: z.string().min(1, '标题不能为空'),
       prompt: z.string().min(1, '正向 Prompt 不能为空'),
       negative_prompt: z.string().optional(),
-      model: modelIdSchema,
+      model: z.string().trim().min(1, '请选择模型').max(50, '模型 ID 不能超过 50 个字符'),
       tags: z.string().optional(),
       category_id: z.number().int().positive().nullable(),
       removeImageIds: z.array(z.number().int().positive()),
@@ -227,10 +228,14 @@ async function fetchPromptsWithImages(promptRows: (typeof prompts.$inferSelect)[
     }
   }
 
+  const modelRows = await db.select({ id: models.id, label: models.label }).from(models)
+  const modelLabelById = buildModelLabelMap(modelRows)
+
   return promptRows.map((row) => ({
     ...row,
     images: imagesByPromptId.get(row.id) ?? [],
     categoryName: row.category_id ? (categoryNameById.get(row.category_id) ?? null) : null,
+    modelLabel: resolveModelLabel(modelLabelById, row.model),
   }))
 }
 
@@ -427,6 +432,12 @@ export const getGalleryPromptByIdFn = createServerFn({ method: 'GET' })
       const prompt = result[0]
       if (!prompt) return null
 
+      const [modelRow] = await db
+        .select({ label: models.label })
+        .from(models)
+        .where(eq(models.id, prompt.model))
+        .limit(1)
+
       const images = await db
         .select()
         .from(prompt_images)
@@ -435,6 +446,7 @@ export const getGalleryPromptByIdFn = createServerFn({ method: 'GET' })
 
       return {
         ...prompt,
+        modelLabel: modelRow?.label ?? prompt.model,
         images: images.map((image) => ({
           id: image.id,
           url: getImageUrl(image.r2_key),
@@ -543,6 +555,12 @@ export const getPromptByIdFn = createServerFn({ method: 'GET' })
       const prompt = result[0]
       if (!prompt) return null
 
+      const [modelRow] = await db
+        .select({ label: models.label })
+        .from(models)
+        .where(eq(models.id, prompt.model))
+        .limit(1)
+
       const images = await db
         .select()
         .from(prompt_images)
@@ -551,6 +569,7 @@ export const getPromptByIdFn = createServerFn({ method: 'GET' })
 
       return {
         ...prompt,
+        modelLabel: modelRow?.label ?? prompt.model,
         images: images.map((image) => ({
           id: image.id,
           url: getImageUrl(image.r2_key),
@@ -586,6 +605,7 @@ export const createPromptFn = createServerFn({ method: 'POST' })
       const now = new Date()
       const uploadedKeys: string[] = []
       const category_id = await resolveCategoryId(db, data.category_id)
+      await assertModelExists(db, data.model)
 
       const result = await db
         .insert(prompts)
@@ -689,6 +709,7 @@ export const updatePromptFn = createServerFn({ method: 'POST' })
       const now = new Date()
       const uploadedKeys: string[] = []
       const category_id = await resolveCategoryId(db, data.category_id)
+      await assertModelExists(db, data.model)
 
       await db
         .update(prompts)

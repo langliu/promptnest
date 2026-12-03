@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { MAX_PROMPT_IMAGES } from '@/lib/images'
-import { DEFAULT_MODEL_ID, MODEL_SELECT_ITEMS } from '@/lib/models'
 import { formatPromptTags } from '@/lib/prompt-tags'
 import { cn } from '@/lib/utils'
 
@@ -42,6 +41,7 @@ export type PromptFormValues = {
 type PromptFormProps = {
   mode: 'create' | 'edit'
   categoryOptions: PromptCategoryOption[]
+  modelOptions: PromptCategoryOption[]
   initialValues?: Partial<PromptFormValues>
   existingImages?: ExistingPromptImage[]
   submitLabel?: string
@@ -58,7 +58,7 @@ const defaultValues: PromptFormValues = {
   title: '',
   prompt: '',
   negative_prompt: '',
-  model: DEFAULT_MODEL_ID,
+  model: '',
   category_id: 'none',
   tags: '',
 }
@@ -66,6 +66,7 @@ const defaultValues: PromptFormValues = {
 export function PromptForm({
   mode,
   categoryOptions,
+  modelOptions,
   initialValues,
   existingImages = [],
   submitLabel,
@@ -75,6 +76,7 @@ export function PromptForm({
   const [formData, setFormData] = useState<PromptFormValues>({
     ...defaultValues,
     ...initialValues,
+    model: initialValues?.model || modelOptions[0]?.value || '',
   })
   const [images, setImages] = useState<PendingImage[]>([])
   const [existingImageOrder, setExistingImageOrder] = useState(() =>
@@ -243,11 +245,11 @@ export function PromptForm({
           <Label htmlFor='model'>模型</Label>
           <Select
             value={formData.model}
-            items={MODEL_SELECT_ITEMS}
+            items={modelOptions}
             onValueChange={(value) =>
               setFormData({
                 ...formData,
-                model: value ?? DEFAULT_MODEL_ID,
+                model: value ?? modelOptions[0]?.value ?? '',
               })
             }
             disabled={isSubmitting}
@@ -256,7 +258,7 @@ export function PromptForm({
               <SelectValue placeholder='选择模型' />
             </SelectTrigger>
             <SelectContent>
-              {MODEL_SELECT_ITEMS.map((model) => (
+              {modelOptions.map((model) => (
                 <SelectItem key={model.value} value={model.value}>
                   {model.label}
                 </SelectItem>

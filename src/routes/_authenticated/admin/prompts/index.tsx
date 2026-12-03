@@ -29,7 +29,8 @@ import {
   listCategoriesAdminFn,
   NO_CATEGORY_VALUE,
 } from '@/lib/categories.functions'
-import { getModelLabel, MODEL_FILTER_SELECT_ITEMS } from '@/lib/models'
+import { buildModelFilterOptions } from '@/lib/models'
+import { listModelsFn } from '@/lib/models.functions'
 import { parsePromptTags } from '@/lib/prompt-tags'
 import { listPromptsAdminFn } from '@/lib/prompts.functions'
 
@@ -53,7 +54,7 @@ export const Route = createFileRoute('/_authenticated/admin/prompts/')({
     page: search.page,
   }),
   loader: async ({ deps }) => {
-    const [result, categories] = await Promise.all([
+    const [result, categories, models] = await Promise.all([
       listPromptsAdminFn({
         data: {
           keyword: deps.keyword,
@@ -65,18 +66,20 @@ export const Route = createFileRoute('/_authenticated/admin/prompts/')({
         },
       }),
       listCategoriesAdminFn({ data: {} }),
+      listModelsFn(),
     ])
     return {
       prompts: result.items,
       pagination: result.pagination,
       categoryFilterOptions: buildCategoryFilterOptions(categories),
+      modelFilterOptions: buildModelFilterOptions(models),
     }
   },
   component: AdminPromptsPage,
 })
 
 function AdminPromptsPage() {
-  const { prompts, pagination, categoryFilterOptions } = Route.useLoaderData()
+  const { prompts, pagination, categoryFilterOptions, modelFilterOptions } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const [keyword, setKeyword] = useState(search.keyword ?? '')
@@ -182,14 +185,14 @@ function AdminPromptsPage() {
             </Label>
             <Select
               value={model}
-              items={MODEL_FILTER_SELECT_ITEMS}
+              items={modelFilterOptions}
               onValueChange={(value) => setModel(value ?? 'all')}
             >
               <SelectTrigger id='model' className='min-w-0 flex-1'>
                 <SelectValue placeholder='全部模型' />
               </SelectTrigger>
               <SelectContent>
-                {MODEL_FILTER_SELECT_ITEMS.map((item) => (
+                {modelFilterOptions.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
                     {item.label}
                   </SelectItem>
@@ -336,7 +339,7 @@ function AdminPromptsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className='px-4 py-3 whitespace-nowrap'>{getModelLabel(prompt.model)}</td>
+                    <td className='px-4 py-3 whitespace-nowrap'>{prompt.modelLabel}</td>
                     <td className='px-4 py-3 whitespace-nowrap'>
                       {prompt.categoryName ? (
                         <Badge variant='outline'>{prompt.categoryName}</Badge>

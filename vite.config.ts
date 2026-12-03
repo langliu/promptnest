@@ -15,7 +15,13 @@ export default defineConfig({
   },
   plugins: process.env.VITEST
     ? []
-    : [devtools(), voidPlugin(), tanstackStart({ server: { entry: 'server.ts' } }), tailwindcss(), react()],
+    : [
+        devtools(),
+        voidPlugin(),
+        tanstackStart({ server: { entry: 'server.ts' } }),
+        tailwindcss(),
+        react(),
+      ],
   test: {
     environment: 'node',
   },

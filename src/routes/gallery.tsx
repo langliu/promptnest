@@ -29,7 +29,8 @@ import {
   listCategoriesFn,
   NO_CATEGORY_VALUE,
 } from '@/lib/categories.functions'
-import { MODEL_FILTER_SELECT_ITEMS } from '@/lib/models'
+import { buildModelFilterOptions } from '@/lib/models'
+import { listModelsFn } from '@/lib/models.functions'
 import { listGalleryPromptsFn } from '@/lib/prompts.functions'
 
 const searchSchema = z.object({
@@ -58,7 +59,7 @@ export const Route = createFileRoute('/gallery')({
     page: search.page,
   }),
   loader: async ({ deps }) => {
-    const [result, categories] = await Promise.all([
+    const [result, categories, models] = await Promise.all([
       listGalleryPromptsFn({
         data: {
           keyword: deps.keyword,
@@ -70,18 +71,20 @@ export const Route = createFileRoute('/gallery')({
         },
       }),
       listCategoriesFn(),
+      listModelsFn(),
     ])
     return {
       prompts: result.items,
       pagination: result.pagination,
       categoryFilterOptions: buildCategoryFilterOptions(categories),
+      modelFilterOptions: buildModelFilterOptions(models),
     }
   },
   component: GalleryPage,
 })
 
 function GalleryPage() {
-  const { prompts, pagination, categoryFilterOptions } = Route.useLoaderData()
+  const { prompts, pagination, categoryFilterOptions, modelFilterOptions } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const [previewPrompt, setPreviewPrompt] = useState<GalleryPrompt | null>(null)
@@ -179,14 +182,14 @@ function GalleryPage() {
               </Label>
               <Select
                 value={model}
-                items={MODEL_FILTER_SELECT_ITEMS}
+                items={modelFilterOptions}
                 onValueChange={(value) => setModel(value ?? 'all')}
               >
                 <SelectTrigger id='gallery-model' className='min-w-0 flex-1'>
                   <SelectValue placeholder='全部模型' />
                 </SelectTrigger>
                 <SelectContent>
-                  {MODEL_FILTER_SELECT_ITEMS.map((item) => (
+                  {modelFilterOptions.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>
@@ -333,7 +336,7 @@ function GalleryPage() {
                       <div className='flex flex-wrap items-center gap-1'>
                         <GalleryCardTags
                           overlay
-                          model={prompt.model}
+                          modelLabel={prompt.modelLabel}
                           categoryName={prompt.categoryName}
                           tags={prompt.tags}
                         />

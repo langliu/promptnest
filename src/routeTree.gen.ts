@@ -19,6 +19,7 @@ import { Route as GalleryIdRouteImport } from './routes/gallery_.$id'
 import { Route as McpDocsRouteImport } from './routes/mcp/docs'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminCategoriesIndexRouteImport } from './routes/_authenticated/admin/categories/index'
+import { Route as AuthenticatedAdminModelsIndexRouteImport } from './routes/_authenticated/admin/models/index'
 import { Route as AuthenticatedAdminPromptsIndexRouteImport } from './routes/_authenticated/admin/prompts/index'
 import { Route as AuthenticatedAdminPromptsNewRouteImport } from './routes/_authenticated/admin/prompts/new'
 import { Route as AuthenticatedAdminPromptsIdEditRouteImport } from './routes/_authenticated/admin/prompts/$id/edit'
@@ -73,6 +74,12 @@ const AuthenticatedAdminCategoriesIndexRoute =
     path: '/categories/',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminModelsIndexRoute =
+  AuthenticatedAdminModelsIndexRouteImport.update({
+    id: '/models/',
+    path: '/models/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminPromptsIndexRoute =
   AuthenticatedAdminPromptsIndexRouteImport.update({
     id: '/prompts/',
@@ -103,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/prompts/new': typeof AuthenticatedAdminPromptsNewRoute
   '/admin/categories/': typeof AuthenticatedAdminCategoriesIndexRoute
+  '/admin/models/': typeof AuthenticatedAdminModelsIndexRoute
   '/admin/prompts/': typeof AuthenticatedAdminPromptsIndexRoute
   '/admin/prompts/$id/edit': typeof AuthenticatedAdminPromptsIdEditRoute
 }
@@ -116,6 +124,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/prompts/new': typeof AuthenticatedAdminPromptsNewRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesIndexRoute
+  '/admin/models': typeof AuthenticatedAdminModelsIndexRoute
   '/admin/prompts': typeof AuthenticatedAdminPromptsIndexRoute
   '/admin/prompts/$id/edit': typeof AuthenticatedAdminPromptsIdEditRoute
 }
@@ -132,6 +141,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/prompts/new': typeof AuthenticatedAdminPromptsNewRoute
   '/_authenticated/admin/categories/': typeof AuthenticatedAdminCategoriesIndexRoute
+  '/_authenticated/admin/models/': typeof AuthenticatedAdminModelsIndexRoute
   '/_authenticated/admin/prompts/': typeof AuthenticatedAdminPromptsIndexRoute
   '/_authenticated/admin/prompts/$id/edit': typeof AuthenticatedAdminPromptsIdEditRoute
 }
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/prompts/new'
     | '/admin/categories/'
+    | '/admin/models/'
     | '/admin/prompts/'
     | '/admin/prompts/$id/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/prompts/new'
     | '/admin/categories'
+    | '/admin/models'
     | '/admin/prompts'
     | '/admin/prompts/$id/edit'
   id:
@@ -176,6 +188,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/_authenticated/admin/prompts/new'
     | '/_authenticated/admin/categories/'
+    | '/_authenticated/admin/models/'
     | '/_authenticated/admin/prompts/'
     | '/_authenticated/admin/prompts/$id/edit'
   fileRoutesById: FileRoutesById
@@ -262,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCategoriesIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/models/': {
+      id: '/_authenticated/admin/models/'
+      path: '/models'
+      fullPath: '/admin/models/'
+      preLoaderRoute: typeof AuthenticatedAdminModelsIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/prompts/': {
       id: '/_authenticated/admin/prompts/'
       path: '/prompts'
@@ -290,6 +310,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminPromptsNewRoute: typeof AuthenticatedAdminPromptsNewRoute
   AuthenticatedAdminCategoriesIndexRoute: typeof AuthenticatedAdminCategoriesIndexRoute
+  AuthenticatedAdminModelsIndexRoute: typeof AuthenticatedAdminModelsIndexRoute
   AuthenticatedAdminPromptsIndexRoute: typeof AuthenticatedAdminPromptsIndexRoute
   AuthenticatedAdminPromptsIdEditRoute: typeof AuthenticatedAdminPromptsIdEditRoute
 }
@@ -299,6 +320,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPromptsNewRoute: AuthenticatedAdminPromptsNewRoute,
   AuthenticatedAdminCategoriesIndexRoute:
     AuthenticatedAdminCategoriesIndexRoute,
+  AuthenticatedAdminModelsIndexRoute: AuthenticatedAdminModelsIndexRoute,
   AuthenticatedAdminPromptsIndexRoute: AuthenticatedAdminPromptsIndexRoute,
   AuthenticatedAdminPromptsIdEditRoute: AuthenticatedAdminPromptsIdEditRoute,
 }

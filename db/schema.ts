@@ -1,5 +1,14 @@
 import { sqliteTable, text, integer } from 'void/schema-d1'
 
+export const models = sqliteTable('models', {
+  id: text('id').primaryKey(), // slug，prompts.model 存的就是这个值
+  label: text('label').notNull(),
+  vendor: text('vendor'),
+  sort_order: integer('sort_order').notNull().default(0),
+  created_at: integer('created_at', { mode: 'timestamp' }).notNull(),
+  updated_at: integer('updated_at', { mode: 'timestamp' }).notNull(),
+})
+
 export const categories = sqliteTable('categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),

@@ -1,12 +1,15 @@
 import { McpServer, type ServerContext } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
-import { PROMPT_MODELS } from '@/lib/models'
+import { modelIdSchema, modelInputSchema, modelUpdateSchema } from '@/lib/models'
+import { listModelsFn } from '@/lib/models.functions'
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from '@/mcp/constants'
 import {
   createCategory,
+  createModel,
   createPrompt,
   deleteCategory,
+  deleteModel,
   deletePrompt,
   getPromptById,
   listCategories,
@@ -16,6 +19,7 @@ import {
   recordPromptCopy,
   searchPrompts,
   updateCategory,
+  updateModel,
   updatePrompt,
 } from '@/mcp/data'
 
@@ -138,7 +142,8 @@ function registerPublicTools(server: McpServer) {
       description: 'List the image models a prompt can be tagged with.',
       inputSchema: {},
     },
-    async () => text(PROMPT_MODELS),
+    async () =>
+      text((await listModelsFn()).map(({ id, label, vendor }) => ({ id, label, vendor }))),
   )
 
   server.registerTool(
@@ -273,6 +278,64 @@ function registerAdminTools(server: McpServer) {
       if (denied) return denied
       try {
         return text(await deleteCategory(args.id))
+      } catch (error) {
+        return publicServerError(error)
+      }
+    },
+  )
+
+  server.registerTool(
+    'promptnest_create_model',
+    {
+      description:
+        'Create an image model. id is a lowercase slug referenced by prompts and cannot be changed later.',
+      inputSchema: modelInputSchema.shape,
+    },
+    async (args, ctx) => {
+      const denied = requireAdmin(ctx)
+      if (denied) return denied
+      try {
+        return text(await createModel(args))
+      } catch (error) {
+        return publicServerError(error)
+      }
+    },
+  )
+
+  server.registerTool(
+    'promptnest_update_model',
+    {
+      description: 'Update a model label, vendor or sort order. The id itself is immutable.',
+      inputSchema: modelUpdateSchema.shape,
+    },
+    async (args, ctx) => {
+      const denied = requireAdmin(ctx)
+      if (denied) return denied
+      try {
+        return text(await updateModel(args))
+      } catch (error) {
+        return publicServerError(error)
+      }
+    },
+  )
+
+  server.registerTool(
+    'promptnest_delete_model',
+    {
+      description: 'Delete a model. Fails if any prompt still references it.',
+      inputSchema: { id: modelIdSchema },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (args, ctx) => {
+      const denied = requireAdmin(ctx)
+      if (denied) return denied
+      try {
+        return text(await deleteModel(args.id))
       } catch (error) {
         return publicServerError(error)
       }

@@ -7,7 +7,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
-import { getModelLabel } from '@/lib/models'
 import { parsePromptTags } from '@/lib/prompt-tags'
 import { recordPromptCopyFn } from '@/lib/prompts.functions'
 import { cn } from '@/lib/utils'
@@ -29,6 +28,7 @@ export type GalleryPrompt = {
   prompt: string
   negative_prompt: string | null
   model: string
+  modelLabel: string
   tags: string | null
   starred: boolean
   copy_count: number
@@ -223,7 +223,7 @@ export function PromptPreviewContent({ prompt, className, shareUrl }: PromptPrev
             />
           </div>
           <div className='flex flex-wrap items-center gap-2'>
-            <Badge variant='secondary'>{getModelLabel(prompt.model)}</Badge>
+            <Badge variant='secondary'>{prompt.modelLabel}</Badge>
             {tags?.map((tag) => (
               <Badge key={tag} variant='outline'>
                 {tag}

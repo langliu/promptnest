@@ -1,59 +1,53 @@
 import { z } from 'zod'
 
-export type PromptModel = {
+export type ModelItem = {
   id: string
   label: string
-  vendor?: string
+  vendor: string | null
+  sort_order: number
+  created_at: Date
+  updated_at: Date
 }
 
-/** 维护模型列表：增删改只改这一处 */
-export const PROMPT_MODELS = [
-  { id: 'gpt-image-2', label: 'GPT-Image 2.0', vendor: 'OpenAI' },
-  { id: 'nano-banana-2', label: 'Nano Banana 2', vendor: 'Google' },
-  { id: 'grok-image-1.5', label: 'Grok-Image 1.5', vendor: 'xAI' },
-  { id: 'seedream-5', label: 'Seedream 5.0', vendor: 'ByteDance' },
-  { id: 'qwen-image-2', label: 'Qwen-Image 2.0', vendor: 'Alibaba' },
-] as const satisfies readonly PromptModel[]
+/** 模型 ID（slug），prompts.model 存的就是这个值 */
+export const modelIdSchema = z
+  .string()
+  .trim()
+  .min(1, '模型 ID 不能为空')
+  .max(50, '模型 ID 不能超过 50 个字符')
+  .regex(/^[a-z0-9][a-z0-9.-]*$/, '模型 ID 只能包含小写字母、数字、点和连字符')
 
-export type PromptModelId = (typeof PROMPT_MODELS)[number]['id']
-
-const modelIds = PROMPT_MODELS.map((model) => model.id)
-
-export const DEFAULT_MODEL_ID = PROMPT_MODELS[0].id
-
-export const MODEL_SELECT_ITEMS = PROMPT_MODELS.map((model) => ({
-  value: model.id,
-  label: model.label,
-}))
-
-export const MODEL_FILTER_SELECT_ITEMS = [
-  { value: 'all', label: '全部模型' },
-  ...MODEL_SELECT_ITEMS,
-] as const
-
-export const modelIdSchema = z.enum(modelIds as [PromptModelId, ...PromptModelId[]], {
-  message: '请选择有效的模型',
+export const modelInputSchema = z.object({
+  id: modelIdSchema,
+  label: z.string().trim().min(1, '模型名称不能为空').max(50, '模型名称不能超过 50 个字符'),
+  vendor: z
+    .string()
+    .trim()
+    .max(50, '厂商不能超过 50 个字符')
+    .optional()
+    .transform((value) => value || undefined),
+  sort_order: z.coerce.number().int().min(0).max(9999).default(0),
 })
 
-const modelById = new Map(PROMPT_MODELS.map((model) => [model.id, model]))
+// partial() 会保留 sort_order 的 default(0)，未传时会被误重置，这里显式覆盖为无默认值
+export const modelUpdateSchema = modelInputSchema.partial().extend({
+  id: modelIdSchema,
+  sort_order: z.coerce.number().int().min(0).max(9999).optional(),
+})
 
-/** 历史数据可能存的是 label 或旧模型名，展示时做兼容 */
-const modelByLabel = new Map(PROMPT_MODELS.map((model) => [model.label.toLowerCase(), model]))
-
-export function getModelOption(modelId: PromptModelId) {
-  return modelById.get(modelId)!
+export function buildModelSelectOptions(models: ModelItem[]) {
+  return models.map((model) => ({ value: model.id, label: model.label }))
 }
 
-export function getModelLabel(modelValue: string) {
-  const byId = modelById.get(modelValue as PromptModelId)
-  if (byId) return byId.label
-
-  const byLabel = modelByLabel.get(modelValue.toLowerCase())
-  if (byLabel) return byLabel.label
-
-  return modelValue
+export function buildModelFilterOptions(models: ModelItem[]) {
+  return [{ value: 'all', label: '全部模型' }, ...buildModelSelectOptions(models)]
 }
 
-export function isKnownModel(modelValue: string) {
-  return modelById.has(modelValue as PromptModelId) || modelByLabel.has(modelValue.toLowerCase())
+export function buildModelLabelMap(models: { id: string; label: string }[]) {
+  return new Map(models.map((model) => [model.id, model.label]))
+}
+
+/** 历史数据可能存的是 label 或旧模型名，查不到时原样展示 */
+export function resolveModelLabel(labelById: Map<string, string>, modelValue: string) {
+  return labelById.get(modelValue) ?? modelValue
 }

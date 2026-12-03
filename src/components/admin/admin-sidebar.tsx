@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ExternalLink, FileText, FolderTree, LayoutDashboard } from 'lucide-react'
+import { Cpu, ExternalLink, FileText, FolderTree, LayoutDashboard } from 'lucide-react'
 
 import { AppLogoMark } from '@/components/app-logo'
 import { cn } from '@/lib/utils'
@@ -22,6 +22,12 @@ const menuItems = [
     label: '分类管理',
     icon: FolderTree,
     match: (pathname: string) => pathname.startsWith('/admin/categories'),
+  },
+  {
+    to: '/admin/models',
+    label: '模型管理',
+    icon: Cpu,
+    match: (pathname: string) => pathname.startsWith('/admin/models'),
   },
 ] as const
 

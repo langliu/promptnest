@@ -1,18 +1,17 @@
 import { Badge } from '@/components/ui/badge'
-import { getModelLabel } from '@/lib/models'
 import { parsePromptTags } from '@/lib/prompt-tags'
 import { cn } from '@/lib/utils'
 
 const MAX_VISIBLE_TAGS = 3
 
 export function GalleryCardTags({
-  model,
+  modelLabel,
   categoryName,
   tags,
   className,
   overlay = false,
 }: {
-  model: string
+  modelLabel: string
   categoryName?: string | null
   tags: string | null
   className?: string
@@ -38,7 +37,7 @@ export function GalleryCardTags({
         </Badge>
       )}
       <Badge variant={overlay ? 'outline' : 'secondary'} className={badgeClass}>
-        {getModelLabel(model)}
+        {modelLabel}
       </Badge>
       {visibleTags.map((tag) => (
         <Badge

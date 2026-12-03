@@ -7,6 +7,8 @@ import { AdminPageShell } from '@/components/admin/admin-page-shell'
 import { PromptForm } from '@/components/prompt-form'
 import { Button } from '@/components/ui/button'
 import { buildCategorySelectOptions, listCategoriesAdminFn } from '@/lib/categories.functions'
+import { buildModelSelectOptions } from '@/lib/models'
+import { listModelsFn } from '@/lib/models.functions'
 import { getPromptByIdFn, updatePromptFn } from '@/lib/prompts.functions'
 
 export const Route = createFileRoute('/_authenticated/admin/prompts/$id/edit')({
@@ -17,21 +19,23 @@ export const Route = createFileRoute('/_authenticated/admin/prompts/$id/edit')({
     stringify: ({ id }) => ({ id: String(id) }),
   },
   loader: async ({ params }) => {
-    const [prompt, categories] = await Promise.all([
+    const [prompt, categories, models] = await Promise.all([
       getPromptByIdFn({ data: params.id }),
       listCategoriesAdminFn({ data: {} }),
+      listModelsFn(),
     ])
     if (!prompt) throw notFound()
     return {
       prompt,
       categoryOptions: buildCategorySelectOptions(categories),
+      modelOptions: buildModelSelectOptions(models),
     }
   },
   component: AdminEditPromptPage,
 })
 
 function AdminEditPromptPage() {
-  const { prompt, categoryOptions } = Route.useLoaderData()
+  const { prompt, categoryOptions, modelOptions } = Route.useLoaderData()
   const navigate = useNavigate()
   const router = useRouter()
   const updatePrompt = useServerFn(updatePromptFn)
@@ -63,6 +67,7 @@ function AdminEditPromptPage() {
         <PromptForm
           mode='edit'
           categoryOptions={categoryOptions}
+          modelOptions={modelOptions}
           initialValues={{
             title: prompt.title,
             prompt: prompt.prompt,
