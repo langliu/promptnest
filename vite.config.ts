@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
+import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
@@ -14,7 +15,7 @@ export default defineConfig({
   },
   plugins: process.env.VITEST
     ? []
-    : [voidPlugin(), tanstackStart({ server: { entry: 'server.ts' } }), tailwindcss(), react()],
+    : [devtools(), voidPlugin(), tanstackStart({ server: { entry: 'server.ts' } }), tailwindcss(), react()],
   test: {
     environment: 'node',
   },
