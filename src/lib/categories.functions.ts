@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
-import { asc, desc, eq, like, or } from 'drizzle-orm'
+import { asc, desc, eq, like, or } from 'void/db'
 import { z } from 'zod'
 
 import { authMiddleware } from '@/lib/auth.middleware'
@@ -103,7 +103,7 @@ export const createCategoryFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<CategoryItem> => {
     try {
       const db = await getDb()
-      if (!db) throw new Error('数据库未初始化，请运行 pnpm db:setup:local')
+      if (!db) throw new Error('数据库未初始化，请运行 pnpm db:reset:local')
 
       const now = new Date()
       const [created] = await db
@@ -133,7 +133,7 @@ export const updateCategoryFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<CategoryItem> => {
     try {
       const db = await getDb()
-      if (!db) throw new Error('数据库未初始化，请运行 pnpm db:setup:local')
+      if (!db) throw new Error('数据库未初始化，请运行 pnpm db:reset:local')
 
       const [updated] = await db
         .update(categories)
@@ -160,7 +160,7 @@ export const deleteCategoryFn = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<{ success: true }> => {
     try {
       const db = await getDb()
-      if (!db) throw new Error('数据库未初始化，请运行 pnpm db:setup:local')
+      if (!db) throw new Error('数据库未初始化，请运行 pnpm db:reset:local')
 
       const [deleted] = await db
         .delete(categories)

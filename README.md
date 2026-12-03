@@ -15,7 +15,7 @@ pnpm exec void env check
 pnpm dev
 ```
 
-`pnpm dev` uses Void to apply local D1 migrations before starting Vite. Run `pnpm db:seed:local` to add sample data, or `pnpm db:reset:local` to recreate and seed the local database. For local R2 uploads, open [Local Explorer](http://localhost:3000/cdn-cgi/local/explorer) while the dev server is running and select `promptnest-images` (the `IMAGES` binding).
+`pnpm dev` starts Vite; Void's dev plugin applies local D1 migrations automatically on startup. Run `pnpm db:seed:local` to add sample data, or `pnpm db:reset:local` to recreate and seed the local database. For local R2 uploads, open [Local Explorer](http://localhost:3000/cdn-cgi/local/explorer) while the dev server is running and select `promptnest-images` (the `IMAGES` binding).
 
 Void stores local D1 and R2 data in `.void/`. Any previous `.wrangler/state` data is left untouched and is not loaded automatically.
 
