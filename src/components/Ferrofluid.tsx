@@ -26,6 +26,7 @@ export interface FerrofluidProps {
 type RGB = [number, number, number]
 
 const MAX_COLORS = 8
+const OFFSCREEN_MOUSE: [number, number] = [-10000, -10000]
 
 const hexToRGB = (hex: string): RGB => {
   const c = hex.replace('#', '').padEnd(6, '0')
@@ -240,7 +241,8 @@ const Ferrofluid: React.FC<FerrofluidProps> = ({
   const meshRef = useRef<Mesh | null>(null)
   const geometryRef = useRef<Triangle | null>(null)
   const rendererRef = useRef<Renderer | null>(null)
-  const mouseTargetRef = useRef<[number, number]>([0, 0])
+  const mouseTargetRef = useRef<[number, number]>([...OFFSCREEN_MOUSE])
+  const hasPointerRef = useRef(false)
   const lastTimeRef = useRef(0)
 
   useEffect(() => {
@@ -262,12 +264,14 @@ const Ferrofluid: React.FC<FerrofluidProps> = ({
     container.appendChild(canvas)
 
     const { arr, count, avg } = prepColors(colors)
+    hasPointerRef.current = false
+    mouseTargetRef.current = [...OFFSCREEN_MOUSE]
 
     const uniforms = {
       iResolution: {
         value: [gl.drawingBufferWidth, gl.drawingBufferHeight, 1],
       },
-      iMouse: { value: [0, 0] },
+      iMouse: { value: [...OFFSCREEN_MOUSE] },
       iTime: { value: 0 },
       uColor0: { value: arr[0] },
       uColor1: { value: arr[1] },
@@ -318,18 +322,25 @@ const Ferrofluid: React.FC<FerrofluidProps> = ({
       const x = (e.clientX - rect.left) * sc
       const y = (rect.height - (e.clientY - rect.top)) * sc
       mouseTargetRef.current = [x, y]
-      if (mouseDampening <= 0) {
+      if (!hasPointerRef.current || mouseDampening <= 0) {
+        hasPointerRef.current = true
         uniforms.iMouse.value = [x, y]
       }
     }
+    const onPointerLeave = () => {
+      hasPointerRef.current = false
+      mouseTargetRef.current = [...OFFSCREEN_MOUSE]
+      uniforms.iMouse.value = [...OFFSCREEN_MOUSE]
+    }
     if (mouseInteraction) {
-      canvas.addEventListener('pointermove', onPointerMove)
+      window.addEventListener('pointermove', onPointerMove, { passive: true })
+      document.documentElement.addEventListener('pointerleave', onPointerLeave)
     }
 
     const loop = (t: number) => {
       rafRef.current = requestAnimationFrame(loop)
       uniforms.iTime.value = t * 0.001
-      if (mouseDampening > 0) {
+      if (mouseDampening > 0 && hasPointerRef.current) {
         if (!lastTimeRef.current) lastTimeRef.current = t
         const dt = (t - lastTimeRef.current) / 1000
         lastTimeRef.current = t
@@ -355,7 +366,10 @@ const Ferrofluid: React.FC<FerrofluidProps> = ({
 
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
-      if (mouseInteraction) canvas.removeEventListener('pointermove', onPointerMove)
+      if (mouseInteraction) {
+        window.removeEventListener('pointermove', onPointerMove)
+        document.documentElement.removeEventListener('pointerleave', onPointerLeave)
+      }
       ro.disconnect()
       if (canvas.parentElement === container) {
         container.removeChild(canvas)

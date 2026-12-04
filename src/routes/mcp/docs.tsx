@@ -1,10 +1,20 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { ArrowRight, Check, Copy, ExternalLink, Plug } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 
 export const Route = createFileRoute('/mcp/docs')({
+  beforeLoad: ({ context, location }) => {
+    if (!context.auth.isAuthenticated) {
+      throw redirect({
+        to: '/login',
+        search: {
+          redirect: location.pathname + location.searchStr + location.hash,
+        },
+      })
+    }
+  },
   head: () => ({
     meta: [{ title: 'MCP 接入 · PromptNest' }],
   }),
@@ -206,10 +216,7 @@ function McpPage() {
         </p>
         <div className='mt-3 flex items-start justify-between gap-2'>
           <pre className='min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-relaxed whitespace-pre text-white/75'>
-            {`curl -X ${MCP_ENDPOINT} \\
-  -H 'Content-Type: application/json' \\
-  -H 'Accept: application/json, text/event-stream' \\
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'`}
+            {`curl -X ${MCP_ENDPOINT} \\\n  -H 'Content-Type: application/json' \\\n  -H 'Accept: application/json, text/event-stream' \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'`}
           </pre>
           <CopyButton
             text={`curl -X ${MCP_ENDPOINT} -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'`}

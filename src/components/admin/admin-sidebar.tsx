@@ -1,7 +1,17 @@
-import { Link, useRouterState } from '@tanstack/react-router'
-import { Cpu, ExternalLink, FileText, FolderTree, LayoutDashboard } from 'lucide-react'
+import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
+import { useServerFn } from '@tanstack/react-start'
+import {
+  Cpu,
+  ExternalLink,
+  FileText,
+  FolderTree,
+  LayoutDashboard,
+  LogOut,
+  Plug,
+} from 'lucide-react'
 
 import { AppLogoMark } from '@/components/app-logo'
+import { logoutFn } from '@/lib/auth.functions'
 import { cn } from '@/lib/utils'
 
 const menuItems = [
@@ -35,6 +45,15 @@ export function AdminSidebar() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
+  const navigate = useNavigate()
+  const router = useRouter()
+  const logout = useServerFn(logoutFn)
+
+  const handleLogout = async () => {
+    await logout()
+    await router.invalidate()
+    await navigate({ to: '/' })
+  }
 
   return (
     <aside className='border-border bg-sidebar flex h-screen w-60 shrink-0 flex-col border-r'>
@@ -73,6 +92,13 @@ export function AdminSidebar() {
       </nav>
 
       <div className='border-border space-y-1 border-t p-3'>
+        <Link
+          to='/mcp/docs'
+          className='text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors'
+        >
+          <Plug className='size-4' />
+          MCP 接入文档
+        </Link>
         <a
           href='/gallery'
           target='_blank'
@@ -82,6 +108,14 @@ export function AdminSidebar() {
           <ExternalLink className='size-4' />
           打开画廊
         </a>
+        <button
+          type='button'
+          onClick={handleLogout}
+          className='text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors'
+        >
+          <LogOut className='size-4' />
+          退出登录
+        </button>
       </div>
     </aside>
   )

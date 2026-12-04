@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, Images, Plug } from 'lucide-react'
+import { ArrowRight, BookMarked, Images, Layers, SlidersHorizontal, Star } from 'lucide-react'
 
 import { FerrofluidBackground } from '@/components/ferrofluid-background'
 import { Button } from '@/components/ui/button'
@@ -9,118 +9,139 @@ export const Route = createFileRoute('/')({
   component: HomePage,
 })
 
+const FERROFLUID_COLORS = ['#7c6ee6', '#a5b4fc', '#e2e8f0']
+
 const features = [
   {
-    title: '提示词归档',
-    description: '正向、负向 Prompt 和标签统一管理，方便搜索复用。',
+    title: '作品与参考图',
+    description: '每件作品均保留高清结果图与参考图，直观呈现画面细节与创作脉络。',
+    to: '/gallery' as const,
+    search: undefined,
+    cta: '进入作品画廊',
+    icon: Layers,
   },
   {
-    title: '结果图留档',
-    description: '每条 Prompt 可附带多张结果图，效果一目了然。',
+    title: '完整提示词',
+    description: '公开记录正向、负向 Prompt 与标签分类，随时查阅灵感、一键复制复用。',
+    to: '/gallery' as const,
+    search: { sort: 'popular' as const },
+    cta: '查看热门复用',
+    icon: BookMarked,
   },
   {
-    title: '模型标记',
-    description: '记录使用的模型版本，跨平台切换不混乱。',
-  },
-  {
-    title: 'MCP 接入',
-    description: '通过 MCP 把画廊接进 Claude、Cursor 等客户端，直接搜索、复用提示词。',
-    to: '/mcp/docs',
-    cta: '接入文档',
-    icon: Plug,
+    title: '模型与风格归档',
+    description: '清晰标注所用的图像模型与主题分类，按风格与模型快速定位喜欢的作品。',
+    to: '/gallery' as const,
+    search: { starred: 'starred' as const },
+    cta: '浏览精选合集',
+    icon: SlidersHorizontal,
   },
 ] as const
 
-function GlassCard({ className, children }: { className?: string; children: React.ReactNode }) {
-  return (
-    <div
-      className={cn(
-        'rounded-2xl border border-white/10 bg-white/4 backdrop-blur-xl',
-        'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.07)]',
-        className,
-      )}
-    >
-      {children}
-    </div>
-  )
-}
-
 function HomePage() {
   return (
-    <div className='relative min-h-svh overflow-x-hidden bg-[#03010A] text-white sm:h-svh sm:overflow-hidden'>
-      <div className='pointer-events-none absolute inset-0'>
+    <div className='relative min-h-svh overflow-x-hidden bg-[#03010A] text-white lg:h-svh lg:overflow-hidden'>
+      <div aria-hidden='true' className='pointer-events-none absolute inset-0 overflow-hidden'>
         <FerrofluidBackground
           className='size-full'
-          colors={['#ffffff', '#ffffff', '#ffffff']}
-          speed={0.5}
-          scale={1}
-          turbulence={1}
-          fluidity={0.1}
-          rimWidth={0.2}
-          sharpness={3}
-          shimmer={1}
-          glow={2}
+          colors={FERROFLUID_COLORS}
+          speed={0.22}
+          scale={1.45}
+          turbulence={0.65}
+          fluidity={0.14}
+          rimWidth={0.18}
+          sharpness={2.2}
+          shimmer={0.65}
+          glow={1.35}
           flowDirection='down'
-          opacity={1}
+          opacity={0.48}
           mouseInteraction
+          mouseStrength={0.7}
+          mouseRadius={0.26}
+          mouseDampening={0.18}
         />
-        <div className='absolute inset-x-0 bottom-0 h-64 bg-linear-to-t from-[#03010A] via-[#03010A]/80 to-transparent' />
+        <div className='absolute -top-48 left-1/2 h-128 w-208 -translate-x-1/2 rounded-full bg-violet-500/12 blur-[120px]' />
+        <div className='absolute inset-0 bg-radial from-[#03010A]/74 via-[#03010A]/40 to-transparent' />
+        <div className='absolute inset-x-0 top-0 h-32 bg-linear-to-b from-[#03010A]/80 to-transparent' />
+        <div className='absolute inset-x-0 bottom-0 h-72 bg-linear-to-t from-[#03010A] via-[#03010A]/88 to-transparent' />
       </div>
 
-      <div className='pointer-events-none relative z-10 flex min-h-svh flex-col px-6 pt-24 pb-6 sm:h-svh sm:min-h-0 sm:px-8 sm:pt-24 sm:pb-8'>
-        <div className='mx-auto flex w-full max-w-5xl flex-1 flex-col'>
-          <section className='flex min-h-0 flex-1 flex-col items-center justify-center py-8 text-center sm:py-10 lg:py-8'>
-            <div className='pointer-events-auto mb-6 inline-flex items-center rounded-full border border-white/10 bg-white/5 p-1 backdrop-blur-sm'>
-              <span className='rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-black'>
-                NEW
+      <div className='relative z-10 flex min-h-svh flex-col px-6 pt-24 pb-8 sm:px-8 lg:h-svh lg:min-h-0 lg:pt-28 lg:pb-10'>
+        <div className='mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between gap-10'>
+          <section className='flex min-h-0 flex-1 flex-col items-center justify-center py-6 text-center lg:py-4'>
+            <div className='mb-7 inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-md'>
+              <span className='size-1.5 rounded-full bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.9)]' />
+              <span className='text-xs font-medium tracking-wide text-white/75 sm:text-sm'>
+                个人 AI 图像作品集 · 提示词与创作记录
               </span>
-              <span className='px-3 py-0.5 text-sm text-white/65'>AI 提示词管理工具</span>
             </div>
 
-            <h1 className='text-5xl leading-none font-bold tracking-tight sm:text-6xl lg:text-[5rem]'>
+            <h1 className='bg-linear-to-b from-white via-white to-white/72 bg-clip-text text-5xl leading-[1.06] font-bold tracking-[-0.03em] text-transparent sm:text-6xl lg:text-[5.25rem]'>
               PromptNest
             </h1>
-            <p className='mx-auto mt-5 max-w-3xl text-base leading-relaxed text-white/55 sm:text-lg'>
-              集中管理你的 AI 绘图提示词、结果图和模型参数。 随时复用，不再散落在聊天记录里。
+
+            <p className='mx-auto mt-5 max-w-2xl text-base leading-relaxed text-balance text-white/68 sm:text-lg'>
+              收录个人 AI 图像创作与完整提示词，
+              <br className='hidden sm:inline' />
+              记录每一幅作品的生成效果、参考图与模型配方。
             </p>
 
-            <div className='pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3'>
+            <div className='mt-9 flex flex-wrap items-center justify-center gap-3'>
               <Button
                 render={<Link to='/gallery' />}
                 nativeButton={false}
-                className='h-10 rounded-lg border-0 bg-white px-6 text-sm font-medium text-black hover:bg-white/92'
+                className='group/cta h-11 rounded-xl border-0 bg-white px-6 text-sm font-medium text-black shadow-[0_0_32px_-10px_rgba(255,255,255,0.5)] hover:bg-white/92'
               >
                 <Images className='size-4' />
-                进入画廊
+                浏览画廊
+                <ArrowRight className='size-4 transition-transform duration-200 group-hover/cta:translate-x-0.5' />
+              </Button>
+
+              <Button
+                render={<Link to='/gallery' search={{ starred: 'starred' }} />}
+                nativeButton={false}
+                variant='outline'
+                className='h-11 rounded-xl border-white/12 bg-white/6 px-5 text-sm font-medium text-white/90 backdrop-blur-md hover:border-white/20 hover:bg-white/10 hover:text-white dark:border-white/12 dark:bg-white/6 dark:hover:bg-white/10'
+              >
+                <Star className='size-4 text-violet-300' />
+                精选作品
               </Button>
             </div>
           </section>
 
-          <section className='grid shrink-0 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-            {features.map((feature) => (
-              <GlassCard
-                key={feature.title}
-                className='pointer-events-auto flex flex-col p-4 sm:p-5'
-              >
-                <h3 className='flex items-center gap-2 text-base font-medium'>
-                  {'icon' in feature && <feature.icon className='size-4 text-white/70' />}
-                  {feature.title}
-                </h3>
-                <p className='mt-2 flex-1 text-sm leading-relaxed text-white/50'>
-                  {feature.description}
-                </p>
-                <Button
-                  render={<Link to={'to' in feature ? feature.to : '/gallery'} />}
-                  nativeButton={false}
-                  variant='ghost'
-                  size='sm'
-                  className='mt-3 w-fit px-0 text-white/60 hover:bg-transparent hover:text-white'
+          <section className='grid shrink-0 gap-4 sm:grid-cols-3'>
+            {features.map((feature) => {
+              const Icon = feature.icon
+              return (
+                <Link
+                  key={feature.title}
+                  to={feature.to}
+                  search={feature.search}
+                  className={cn(
+                    'group relative flex flex-col rounded-2xl border border-white/10 bg-[#0c0914]/72 p-5 backdrop-blur-xl',
+                    'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] transition-all duration-200',
+                    'hover:-translate-y-0.5 hover:border-white/18 hover:bg-[#120e1e]/82',
+                  )}
                 >
-                  {'cta' in feature ? feature.cta : '查看画廊'}
-                  <ArrowRight className='size-3.5' />
-                </Button>
-              </GlassCard>
-            ))}
+                  <div className='flex size-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/75 transition-colors duration-200 group-hover:border-white/18 group-hover:bg-white/10 group-hover:text-white'>
+                    <Icon className='size-4' />
+                  </div>
+
+                  <h3 className='mt-4 text-[0.9375rem] font-semibold tracking-tight text-white/95'>
+                    {feature.title}
+                  </h3>
+
+                  <p className='mt-2 flex-1 text-sm leading-relaxed text-white/55'>
+                    {feature.description}
+                  </p>
+
+                  <span className='mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-white/50 transition-colors duration-200 group-hover:text-white/90'>
+                    {feature.cta}
+                    <ArrowRight className='size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
+                  </span>
+                </Link>
+              )
+            })}
           </section>
         </div>
       </div>
